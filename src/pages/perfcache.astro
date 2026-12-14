@@ -1,0 +1,389 @@
+---
+import Base from '../layouts/Base.astro';
+import Code from '../components/Code.astro';
+import PerfCacheDiagram from '../components/PerfCacheDiagram.astro';
+import {
+  perfcache,
+  docs,
+  benchmark,
+  performance,
+  settings,
+  checks,
+  practices,
+  roadmap,
+} from '../data/perfcache';
+
+const container = `docker run -d --name perfcache \\
+  -p 127.0.0.1:7470:7470 -p 127.0.0.1:7471:7471 \\
+  ${perfcache.image}
+docker exec perfcache perfcache set greeting hello
+docker exec perfcache perfcache get greeting
+docker exec perfcache perfcache bench --duration 5s`;
+
+const helm = `helm install perfcache \\
+  ${perfcache.chart} \\
+  --version ${perfcache.version} --namespace cache --create-namespace
+kubectl --namespace cache run cli --rm -it --restart=Never \\
+  --image=${perfcache.image} \\
+  -- ping --server perfcache:7470`;
+
+const kubectl = `kubectl create namespace cache
+kubectl --namespace cache apply -f \\
+  ${docs.manifest}
+kubectl --namespace cache rollout status deployment/perfcache`;
+
+const client = `// Cargo.toml, under [dependencies.perfcache]:
+// git = "${perfcache.repo}"
+// tag = "v${perfcache.version}"
+use perfcache::{Client, ClientConfig};
+
+let cache = Client::start(ClientConfig::new("perfcache:7470"));
+
+// An L1 hit takes nanoseconds; a miss reads L2, then
+// calls the loader, once per key at a time.
+let profile = cache
+    .get_or_load(b"user:7", |key| async move {
+        load_profile(&key).await
+    })
+    .await?;
+
+// Every other instance drops its copy of user:7.
+cache.set(b"user:7", new_profile, None).await?;`;
+
+const highlights = [
+  {
+    title: 'Reads in nanoseconds',
+    text: 'Each application instance keeps its hottest entries in an in-process L1, bounded in bytes and sharded across threads, with W-TinyLFU eviction that keeps frequently read keys over keys read once.',
+  },
+  {
+    title: 'Coherent without polling',
+    text: 'Writes go to the shared L2 server, which versions every entry and pushes the key and version to every other instance. Their copies are gone within milliseconds.',
+  },
+  {
+    title: 'No stampedes',
+    text: 'get_or_load runs one loader per key at a time and can refresh hot keys in the background before they expire, so an expiring key does not send every caller to the database.',
+  },
+  {
+    title: 'Safe when things fail',
+    text: 'L1 keeps serving while L2 is down and misses go to the loader. A reconnect or a client too slow for its invalidations clears L1, so stale data never outlives a lost message.',
+  },
+  {
+    title: 'Bounded under abuse',
+    text: "The server caps each connection's memory, the number of connections, the handshake time and frame sizes, and seeds its hashing at random, so one client cannot exhaust it.",
+  },
+  {
+    title: 'Ready to operate',
+    text: 'Prometheus metrics with latency histograms, JSON logs, health probes, a graceful drain on SIGTERM, a non-root image, a Helm chart and a plain manifest.',
+  },
+];
+---
+
+<Base
+  title="PerfCache · A two-tier cache in Rust"
+  description="PerfCache is a two-tier cache written in Rust: an in-process L1 that answers reads in nanoseconds, kept coherent by a shared L2 server that pushes invalidations, with stampede protection, a container image, a Helm chart and signed releases."
+  path="/perfcache"
+>
+  <header class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="kicker">Cache · Rust · open source</p>
+        <h1>
+          <img src="/perfcache/perfcache.svg" alt="" width="56" height="56" />
+          {perfcache.name}
+        </h1>
+        <p class="lead">{perfcache.tagline}</p>
+        <p class="sub">
+          A near cache in every application instance, and a cache server behind them that keeps
+          those caches coherent: the read latency of a local map with the sharing of Redis, in about{' '}
+          {perfcache.rustLines} lines of Rust with its tests. Around it: a command line, a benchmark
+          against Redis, Valkey and Dragonfly, a container image, a Helm chart tested on kind and a
+          signed release pipeline.
+        </p>
+        <p class="actions">
+          <a class="button primary" href={perfcache.repo}>
+            View on GitHub
+          </a>
+          <a class="button" href="#try">
+            Try it
+          </a>
+          <a class="button" href="#benchmark">
+            Benchmark
+          </a>
+        </p>
+        <ul class="facts" aria-label="Project facts">
+          <li>v{perfcache.version}</li>
+          <li>{perfcache.license}</li>
+          <li>amd64 and arm64 images</li>
+          <li>{perfcache.tests} automated tests</li>
+        </ul>
+      </div>
+      <Code title="Run a server in a container" code={container} />
+    </div>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="wrap">
+        <h2>What it does</h2>
+        <p class="intro">
+          Most reads never leave the process. When one instance writes, every other instance hears
+          about it, so a few milliseconds of staleness is the worst a reader sees, and a time to
+          live caps even that.
+        </p>
+        <div class="grid three">
+          {highlights.map((h) => (
+            <article class="card">
+              <h3>{h.title}</h3>
+              <p>{h.text}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="wrap">
+        <h2>How it works</h2>
+        <p class="intro">
+          The client library puts an L1 in front of the server. A write goes to L2, which stores a
+          new version and queues the key for every other client; each client drops older copies from
+          its L1. The <a href={docs.client}>two-tier client</a> and the{' '}
+          <a href={docs.server}>server</a> pages explain the protocol and its guarantees.
+        </p>
+        <PerfCacheDiagram />
+        <div class="grid four parts">
+          <article class="card">
+            <h3>
+              <code>perfcache-core</code>
+            </h3>
+            <p>The L1: byte-bounded shards, W-TinyLFU eviction, single-flight loads.</p>
+          </article>
+          <article class="card">
+            <h3>
+              <code>perfcache-server</code>
+            </h3>
+            <p>The L2: versioned entries, invalidation queues, metrics and health checks.</p>
+          </article>
+          <article class="card">
+            <h3>
+              <code>perfcache</code>
+            </h3>
+            <p>The library applications use: the L1 cache and the two-tier client.</p>
+          </article>
+          <article class="card">
+            <h3>
+              <code>perfcache-cli</code>
+            </h3>
+            <p>
+              The <code>perfcache</code> binary: the server, get, set, del, stats and a load test.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="try">
+      <div class="wrap">
+        <h2>Try it</h2>
+        <p class="intro">
+          The image runs on amd64 and arm64, and the chart and manifest are tested on kind. Both
+          create a NetworkPolicy that admits only pods in the same namespace.{' '}
+          <a href={docs.release}>Release v{perfcache.version}</a> ·{' '}
+          <a href={docs.deploy}>deployment guide</a> · <a href={docs.cli}>command line</a>
+        </p>
+        <div class="grid two">
+          <Code title="On Kubernetes with Helm" code={helm} />
+          <Code title="On Kubernetes with kubectl" code={kubectl} />
+          <Code title="In a Rust application" code={client} />
+          <article class="card">
+            <h3>Recommended settings</h3>
+            <p>
+              The defaults suit a private network with a few hundred connections. The{' '}
+              <a href={docs.tuning}>tuning guide</a> says when to change each setting and how to
+              size memory: the chart's defaults (256 MiB of entries, 128 connections, 2 MiB frames)
+              request 516 MiB and cap the pod at 1320 MiB, its proven worst case.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="benchmark">
+      <div class="wrap">
+        <h2>Benchmark</h2>
+        <p class="intro">
+          Against Redis, Valkey and Dragonfly on the same machine, each server on 2 CPUs with the
+          same memory limit: a skewed read-heavy workload at 30,000 requests/s, a hot key expiring
+          under 1,000 readers, and the hit rate of one trace at equal memory. One run on an Apple M4
+          Pro; the numbers compare systems on one machine and are not absolute.{' '}
+          <a href={docs.benchmarks}>Method, all results and how to rerun them</a>
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Target</th>
+                <th scope="col">p50 µs</th>
+                <th scope="col">p99 µs</th>
+                <th scope="col">p999 µs</th>
+                <th scope="col">Loads per expiry</th>
+                <th scope="col">Hit rate, 512 MiB</th>
+                <th scope="col">Hit rate, 1 GiB</th>
+              </tr>
+            </thead>
+            <tbody>
+              {benchmark.rows.map((r) => (
+                <tr>
+                  <th scope="row">{r.target}</th>
+                  <td>{r.p50}</td>
+                  <td>{r.p99}</td>
+                  <td>{r.p999}</td>
+                  <td>{r.calls}</td>
+                  <td>{r.hit512}</td>
+                  <td>{r.hit1g}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="note">
+          {benchmark.inProcess} of PerfCache's reads were answered in process, hence its 1.5 µs
+          median; its p99 and p999 come from L2 misses, which take a network round trip like any
+          server's. Its hit rate beats Redis and Valkey at 512 MiB but trails all three at 1 GiB:
+          each entry carries more bookkeeping, and the L1 caches repeat the hottest keys. Dragonfly
+          refused writes rather than evict and reached the best hit rate. No cache can beat the
+          trace's ceiling of {benchmark.ceiling}.
+        </p>
+        <div class="grid four">
+          {performance.map((p) => (
+            <article class="card">
+              <h3>
+                {p.value} {p.unit}
+              </h3>
+              <p>{p.text}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <h2>Settings to tune</h2>
+          <p class="intro">
+            Server flags and client fields with their defaults. Profiles such as latency or memory
+            were measured and not shipped: the only knob they could vary made no difference worth a
+            name. <a href={docs.tuning}>Tuning guide</a> ·{' '}
+            <a href={docs.observability}>metrics and logs</a>
+          </p>
+        </div>
+        <dl class="settings">
+          {settings.map((s) => (
+            <div>
+              <dt>
+                <code>{s.name}</code> <span>{s.value}</span>
+              </dt>
+              <dd>{s.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="wrap two-col">
+        <div>
+          <h2>Tested by breaking it</h2>
+          <p class="intro">
+            The {perfcache.tests} tests start real servers and clients, then stall, flood,
+            disconnect and race them; the process tests measure the server's memory and CPU while
+            clients misbehave. On kind, <a href={docs.kindTest}>the Kubernetes test</a> installs the
+            chart and the manifest, keeps a client from another namespace out, and deletes the
+            server pod to watch it drain. Each requirement is an OpenSpec scenario with recorded
+            evidence. <a href={docs.specs}>Specs</a>
+          </p>
+        </div>
+        <ol class="checks">
+          {checks.map((c) => (
+            <li>{c}</li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <h2>Engineering</h2>
+          <p class="intro">
+            Every change is planned, tested, reviewed and checked on a clean clone.{' '}
+            <a href={docs.changes}>Plans and evidence</a> ·{' '}
+            <a href={docs.workflow}>release pipeline</a>
+          </p>
+          <ul class="ticks">
+            {practices.map((p) => (
+              <li>{p}</li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h2>Roadmap</h2>
+          <ol class="roadmap">
+            {roadmap.map((m) => (
+              <li class={m.status}>
+                <span class="status">{m.status}</span>
+                {m.name}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="limits">
+      <div class="wrap">
+        <h2>Limits</h2>
+        <p class="intro">
+          PerfCache has no authentication and no TLS, so run it only where trusted clients alone can
+          reach it. It runs as a single server with no replicas, and a restart loses its contents:
+          it is a cache, and applications reload from their source. It speaks its own protocol, not
+          Redis's, and the client library is Rust only for now.{' '}
+          <a href={docs.security}>Security policy</a> · <a href={docs.trust}>trust model</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <h2>Documentation</h2>
+        <div class="grid three">
+          <a class="card link" href={docs.readme}>
+            <h3>Overview</h3>
+            <p>What PerfCache is, a quick start and the documentation index</p>
+          </a>
+          <a class="card link" href={docs.l1}>
+            <h3>L1 cache</h3>
+            <p>Capacity, eviction, single-flight loads, refresh and expiry</p>
+          </a>
+          <a class="card link" href={docs.server}>
+            <h3>L2 server</h3>
+            <p>Settings, health checks, memory bounds and the trust model</p>
+          </a>
+          <a class="card link" href={docs.tuning}>
+            <h3>Tuning</h3>
+            <p>When to change each setting and how to size a deployment</p>
+          </a>
+          <a class="card link" href={docs.deploy}>
+            <h3>Deploy</h3>
+            <p>Image, Helm chart, plain manifest and verifying a release</p>
+          </a>
+          <a class="card link" href={docs.benchmarks}>
+            <h3>Benchmarks</h3>
+            <p>Method, results, limits and how to rerun them</p>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>

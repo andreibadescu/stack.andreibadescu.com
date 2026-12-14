@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import { plexus } from '../data/plexus';
 import { mesh } from '../data/mesh';
 import { tidedb } from '../data/tidedb';
+import { perfcache } from '../data/perfcache';
 ---
 
 <Base
@@ -35,6 +36,12 @@ import { tidedb } from '../data/tidedb';
         <img src="/tidedb/tidedb.svg" alt="" width="48" height="48" />
         <h2>TideDB</h2>
         <p>{tidedb.tagline}</p>
+        <p class="more">Read more →</p>
+      </a>
+      <a class="card link project" href="/perfcache">
+        <img src="/perfcache/perfcache.svg" alt="" width="48" height="48" />
+        <h2>PerfCache</h2>
+        <p>{perfcache.tagline}</p>
         <p class="more">Read more →</p>
       </a>
     </div>

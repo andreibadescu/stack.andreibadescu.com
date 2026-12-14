@@ -33,7 +33,8 @@ benchmark results and its known limits, and the index SHALL link to it.
 #### Scenario: The PerfCache page reads well on a phone
 
 - **WHEN** /perfcache is rendered 390 pixels wide
-- **THEN** the page does not scroll sideways; only code blocks scroll inside their frames
+- **THEN** the page does not scroll sideways; only code blocks and the benchmark table scroll
+  inside their frames
 
 #### Scenario: The live site serves /perfcache
 

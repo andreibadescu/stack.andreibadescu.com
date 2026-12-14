@@ -38,6 +38,28 @@ test('the TideDB page is served at /tidedb and the index lists it', () => {
   assert.match(page('index.html'), /href="\/tidedb"/);
 });
 
+test('the PerfCache page is served at /perfcache and the index lists it', () => {
+  const perfcache = page('perfcache.html');
+  assert.match(perfcache, /<title>PerfCache · A two-tier cache in Rust<\/title>/);
+  assert.match(perfcache, /ghcr\.io\/andreibadescu\/perfcache:\d+\.\d+\.\d+/);
+  assert.match(
+    perfcache,
+    /helm install perfcache \\\s+oci:\/\/ghcr\.io\/andreibadescu\/charts\/perfcache \\\s+--version \d+\.\d+\.\d+/,
+  );
+  assert.match(
+    perfcache,
+    /kubectl --namespace cache apply -f\s+(?:\\\s+)?https:\/\/raw\.githubusercontent\.com\/andreibadescu\/perfcache\/v\d+\.\d+\.\d+\/deploy\/kubernetes\/perfcache\.yaml/,
+  );
+  assert.match(perfcache, /no\s+authentication and no TLS/);
+  assert.match(perfcache, /single\s+server/);
+  assert.match(
+    perfcache,
+    /href="https:\/\/github\.com\/andreibadescu\/perfcache\/blob\/main\/SECURITY\.md"/,
+  );
+  assert.match(perfcache, /href="https:\/\/github\.com\/andreibadescu\/perfcache"/);
+  assert.match(page('index.html'), /href="\/perfcache"/);
+});
+
 test('no page ships a script or an inline style', () => {
   for (const name of readdirSync(new URL('../dist/', import.meta.url)).filter((f) =>
     f.endsWith('.html'),
@@ -53,7 +75,7 @@ test('stylesheets and images on every page come from this origin', () => {
   const pages = readdirSync(new URL('../dist/', import.meta.url)).filter((f) =>
     f.endsWith('.html'),
   );
-  assert.ok(pages.length >= 4, 'expected the index, /cni, /mesh and /tidedb');
+  assert.ok(pages.length >= 5, 'expected the index, /cni, /mesh, /tidedb and /perfcache');
   for (const name of pages) {
     for (const [, url] of page(name).matchAll(
       /(?:href|src)="([^"]+\.(?:css|svg|png|jpg|webp))"/g,

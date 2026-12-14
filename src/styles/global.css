@@ -421,3 +421,69 @@ h3 {
 .card p {
   overflow-wrap: anywhere;
 }
+
+/* Tables scroll inside their frame on phones. */
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-wrap th,
+.table-wrap td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table-wrap thead th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.table-wrap th[scope='row'],
+.table-wrap thead th:first-child {
+  text-align: left;
+}
+
+.table-wrap tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.note {
+  max-width: 760px;
+  margin: 0 0 32px;
+  color: var(--ink-soft);
+}
+
+/* Settings: name and default, then the advice. */
+.settings {
+  margin: 0;
+}
+
+.settings > div {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings dt span {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.settings dd {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+}
