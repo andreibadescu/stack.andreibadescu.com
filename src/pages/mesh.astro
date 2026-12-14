@@ -23,6 +23,7 @@ kind load docker-image plexus-proxy:dev \\
   plexus-control:dev
 kubectl apply -f deploy/crds.yaml
 kubectl apply -f deploy/plexus-control.yaml
+kubectl create namespace demo
 kubectl label namespace demo plexus-injection=enabled`;
 
 const e2e = `test/kind/run.sh
@@ -210,7 +211,7 @@ const practices = [
         </p>
         <div class="grid two">
           <Code title="Local demo: a control plane, three proxies and two apps" code={local} />
-          <Code title="What the demo prints" code={demoOutput} />
+          <Code title="What the demo prints (excerpt)" code={demoOutput} />
           <Code title="On kind" code={kind} />
           <Code title="The full Kubernetes test" code={e2e} />
         </div>
