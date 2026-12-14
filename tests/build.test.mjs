@@ -23,6 +23,21 @@ test('the mesh page is served at /mesh and the index lists it', () => {
   assert.match(page('index.html'), /href="\/mesh"/);
 });
 
+test('the TideDB page is served at /tidedb and the index lists it', () => {
+  const tidedb = page('tidedb.html');
+  assert.match(tidedb, /<title>TideDB · A distributed key-value database in Rust<\/title>/);
+  assert.match(tidedb, /ghcr\.io\/andreibadescu\/tidedb:\d+\.\d+\.\d+/);
+  assert.match(tidedb, /helm install tidedb deploy\/helm\/tidedb/);
+  assert.match(tidedb, /docker compose up -d --wait/);
+  assert.match(tidedb, /no\s+authentication and no TLS/);
+  assert.match(
+    tidedb,
+    /href="https:\/\/github\.com\/andreibadescu\/tidedb\/blob\/main\/SECURITY\.md"/,
+  );
+  assert.match(tidedb, /href="https:\/\/github\.com\/andreibadescu\/tidedb"/);
+  assert.match(page('index.html'), /href="\/tidedb"/);
+});
+
 test('no page ships a script or an inline style', () => {
   for (const name of readdirSync(new URL('../dist/', import.meta.url)).filter((f) =>
     f.endsWith('.html'),
@@ -38,7 +53,7 @@ test('stylesheets and images on every page come from this origin', () => {
   const pages = readdirSync(new URL('../dist/', import.meta.url)).filter((f) =>
     f.endsWith('.html'),
   );
-  assert.ok(pages.length >= 3, 'expected the index, /cni and /mesh');
+  assert.ok(pages.length >= 4, 'expected the index, /cni, /mesh and /tidedb');
   for (const name of pages) {
     for (const [, url] of page(name).matchAll(
       /(?:href|src)="([^"]+\.(?:css|svg|png|jpg|webp))"/g,

@@ -1,7 +1,9 @@
 # stack.andreibadescu.com
 
 Infrastructure projects by Andrei Badescu, one page each: <https://stack.andreibadescu.com>.
-Today: [plexus CNI](https://stack.andreibadescu.com/cni), a Kubernetes CNI in Rust.
+Today: [plexus CNI](https://stack.andreibadescu.com/cni), a Kubernetes CNI in Rust;
+[plexus-mesh](https://stack.andreibadescu.com/mesh), a service mesh in Rust; and
+[TideDB](https://stack.andreibadescu.com/tidedb), a distributed key-value database in Rust.
 
 A static [Astro](https://astro.build) site with no JavaScript in the browser, a strict
 Content-Security-Policy (`public/_headers`) and no third-party requests. It is hosted on
