@@ -23,6 +23,11 @@ kind create cluster --config kind.yaml
 kubectl apply -f ${plexus.repo}/releases/latest/download/plexus.yaml
 kubectl wait --for=condition=Ready nodes --all --timeout=3m`;
 
+const cli = `os=$(uname -s | tr '[:upper:]' '[:lower:]'); arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+curl -fsSLo plexus "${plexus.repo}/releases/latest/download/plexus-$os-$arch"
+chmod +x plexus && sudo mv plexus /usr/local/bin/
+plexus status`;
+
 const verify = `cosign verify ${plexus.image}:${plexus.version} \\
   --certificate-identity-regexp '^${plexus.repo}/\\.github/workflows/release\\.yml@refs/tags/v' \\
   --certificate-oidc-issuer https://token.actions.githubusercontent.com`;
@@ -38,7 +43,7 @@ const highlights = [
   },
   {
     title: 'Operable',
-    text: 'Prometheus metrics for requests, address pools and routes. JSON logs, health probes, and a Helm chart whose schema validates every setting.',
+    text: 'A plexus CLI for status, endpoints and routes. Prometheus metrics for requests, address pools and routes. JSON logs, health probes, and a Helm chart whose schema validates every setting.',
   },
   {
     title: 'Supply chain',
@@ -164,6 +169,7 @@ const practices = [
           <Code title="kubectl (cluster CIDR 10.244.0.0/16)" code={kubectl} />
           <Code title="Helm (any cluster CIDR)" code={helm} />
           <Code title="Try it on kind" code={kind} />
+          <Code title="The plexus CLI (Linux, macOS)" code={cli} />
           <Code title="Verify the image's signature" code={verify} />
         </div>
       </div>
@@ -226,6 +232,10 @@ const practices = [
           <a class="card link" href={docs.configuration}>
             <h3>Configuration</h3>
             <p>Every setting with its default</p>
+          </a>
+          <a class="card link" href={docs.cli}>
+            <h3>CLI</h3>
+            <p>plexus status, endpoints and routes; install and permissions</p>
           </a>
           <a class="card link" href={docs.architecture}>
             <h3>Architecture</h3>

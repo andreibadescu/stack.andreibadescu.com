@@ -2,7 +2,7 @@
 export const plexus = {
   name: 'plexus',
   tagline: 'A Kubernetes CNI written in Rust.',
-  version: '0.1.0',
+  version: '0.2.0',
   repo: 'https://github.com/andreibadescu/plexus',
   image: 'ghcr.io/andreibadescu/plexus',
   chart: 'oci://ghcr.io/andreibadescu/charts/plexus',
@@ -17,6 +17,7 @@ export const docs = {
   observability: `${plexus.repo}/blob/main/docs/observability.md`,
   troubleshooting: `${plexus.repo}/blob/main/docs/troubleshooting.md`,
   development: `${plexus.repo}/blob/main/docs/development.md`,
+  cli: `${plexus.repo}/blob/main/docs/cli.md`,
   releases: `${plexus.repo}/releases`,
   ci: `${plexus.repo}/actions/workflows/verify.yml`,
 };
@@ -33,18 +34,22 @@ export const checks = [
   'Routes follow nodes',
   'Settings reach the datapath',
   'Metrics are exposed',
+  'The CLI reports every node',
+  'The CLI lists endpoints',
+  'The CLI lists routes',
   'Stale routes are removed',
   'Deleting a pod frees its interface and address',
   'Agent restart keeps pod addresses',
   'DEL is idempotent and STATUS reports ready',
   'Pods wait for the agent',
+  'The CLI reports missing agents',
 ];
 
 export const roadmap: { name: string; status: 'done' | 'next' | 'planned' }[] = [
   { name: 'Pod networking: IPAM, routed veths, routes between nodes, masquerade', status: 'done' },
   { name: 'Distribution: Helm, signed multi-arch images, metrics, settings, docs', status: 'done' },
-  { name: 'plexus CLI: status, endpoints, routes', status: 'next' },
-  { name: 'Flow observer in eBPF, Hubble-like: plexus observe', status: 'planned' },
+  { name: 'plexus CLI: status, endpoints, routes', status: 'done' },
+  { name: 'Flow observer in eBPF, Hubble-like: plexus observe', status: 'next' },
   { name: 'NetworkPolicy in eBPF with label identities', status: 'planned' },
   { name: 'kube-proxy replacement in eBPF', status: 'planned' },
   { name: 'Overlay (VXLAN, Geneve) and WireGuard encryption', status: 'planned' },
