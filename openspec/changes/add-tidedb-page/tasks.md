@@ -12,7 +12,7 @@
 
 - [x] 2.1 Build test for /tidedb (title, commands, limits, repository link, index link)
 - [x] 2.2 Local preview checked on desktop and at 390 pixels
-- [ ] 2.3 Live site checked after deployment; record evidence for every scenario below
+- [x] 2.3 Live site checked after deployment; record evidence for every scenario below
 - [x] R1 Back the "Signed commits and tags" claim with evidence in the TideDB repository
 
 ## Evidence
@@ -22,4 +22,4 @@
 - PASS | A TideDB page without its limits fails the build tests | removed "and no TLS" from the Limits paragraph, astro build and node --test in scripts/dev, then restored with git checkout | 5 pass, 1 fail ("the TideDB page is served at /tidedb and the index lists it"); after restoring, 6 pass
 - PASS | The TideDB page reads well on a phone | headless Chromium (puppeteer-core 26.0.0) at 390 and 1280 pixels against wrangler pages dev | scrollWidth 390 of 390 and 1280 of 1280 for /tidedb and /, no element past the viewport outside pre blocks
 - PASS | R1 | GitHub API for andreibadescu/tidedb: commits on main and tags v0.1.0, v0.1.1; TideDB commit 2bb73ea documents signing in CONTRIBUTING.md | 20 of 20 commits verified (reason valid), both tags verified; CONTRIBUTING.md says commits and release tags on main are signed and show as Verified
-- BLOCKED | The live site serves /tidedb | waits for review and deployment | -
+- PASS | The live site serves /tidedb | curl -I and curl `https://stack.andreibadescu.com/tidedb` and `/` after Cloudflare built eb7f3ed | HTTP/2 200, title "TideDB · A distributed key-value database in Rust", CSP default-src 'none' ... frame-ancestors 'none', no script tags, limits text and SECURITY.md link present, logo 200 image/svg+xml, / links /tidedb; CI run for eb7f3ed succeeded
