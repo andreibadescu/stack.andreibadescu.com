@@ -13,10 +13,13 @@
 - [x] 2.1 Build test for /tidedb (title, commands, limits, repository link, index link)
 - [x] 2.2 Local preview checked on desktop and at 390 pixels
 - [ ] 2.3 Live site checked after deployment; record evidence for every scenario below
+- [x] R1 Back the "Signed commits and tags" claim with evidence in the TideDB repository
 
 ## Evidence
 
 - PASS | The TideDB page is at /tidedb | scripts/dev ./check; scripts/dev wrangler pages dev dist, curl /tidedb and /; ran the page's container and compose blocks verbatim against ghcr.io/andreibadescu/tidedb:0.1.1 | test "the TideDB page is served at /tidedb and the index lists it" passes; 200 with the CSP and no script tags; / has href="/tidedb"; docker run then put/get printed ok and world; compose pull and up --wait gave 7070/7080/7090 ready, Grafana and Prometheus 200
 - PASS | The TideDB page states its limits | build test and reading the built page | the Limits section says not meant for production and no authentication and no TLS yet, and links SECURITY.md; the test asserts both
+- PASS | A TideDB page without its limits fails the build tests | removed "and no TLS" from the Limits paragraph, astro build and node --test in scripts/dev, then restored with git checkout | 5 pass, 1 fail ("the TideDB page is served at /tidedb and the index lists it"); after restoring, 6 pass
 - PASS | The TideDB page reads well on a phone | headless Chromium (puppeteer-core 26.0.0) at 390 and 1280 pixels against wrangler pages dev | scrollWidth 390 of 390 and 1280 of 1280 for /tidedb and /, no element past the viewport outside pre blocks
+- PASS | R1 | GitHub API for andreibadescu/tidedb: commits on main and tags v0.1.0, v0.1.1; TideDB commit 2bb73ea documents signing in CONTRIBUTING.md | 20 of 20 commits verified (reason valid), both tags verified; CONTRIBUTING.md says commits and release tags on main are signed and show as Verified
 - BLOCKED | The live site serves /tidedb | waits for review and deployment | -

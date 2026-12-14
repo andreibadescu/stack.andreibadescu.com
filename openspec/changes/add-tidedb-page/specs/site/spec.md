@@ -19,6 +19,11 @@ and the index SHALL link to it.
 - **THEN** the page says that TideDB has no authentication or TLS yet and is not meant for
   production, and links to its security policy
 
+#### Scenario: A TideDB page without its limits fails the build tests
+
+- **WHEN** the statement that TideDB has no authentication or TLS is removed from /tidedb
+- **THEN** `node --test tests/` fails, so the page cannot be published without it
+
 #### Scenario: The TideDB page reads well on a phone
 
 - **WHEN** /tidedb is rendered 390 pixels wide
