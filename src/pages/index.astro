@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import { plexus } from '../data/plexus';
+---
+
+<Base
+  title="Andrei Badescu · Stack"
+  description="Infrastructure projects by Andrei Badescu, one page each."
+  path="/"
+>
+  <header class="hero small">
+    <div class="wrap">
+      <p class="kicker">Andrei Badescu</p>
+      <h1>Stack</h1>
+      <p class="lead">Infrastructure I build in the open, one page per project.</p>
+    </div>
+  </header>
+  <main class="section">
+    <div class="wrap grid two">
+      <a class="card link project" href="/cni">
+        <img src="/cni/plexus.svg" alt="" width="48" height="48" />
+        <h2>plexus CNI</h2>
+        <p>{plexus.tagline}</p>
+        <p class="more">Read more →</p>
+      </a>
+    </div>
+  </main>
+</Base>

@@ -1,0 +1,26 @@
+#!/bin/sh
+# Run project commands directly in the configured environment (scripts/dev).
+set -eu
+
+strict_lint() {
+    prettier --check .
+    markdownlint-cli2
+    shellcheck --norc --severity=warning check flow
+    shellcheck quality scripts/*
+    hadolint --failure-threshold style tools/dev/Dockerfile
+    actionlint
+    zizmor --offline --persona auditor --quiet .github/workflows
+}
+strict_build() {
+    astro check --minimumSeverity hint
+    astro build --silent
+}
+project_tests() {
+    html-validate dist
+    node --test tests/
+}
+
+(strict_lint)
+[ "$1" != style ] || exit 0
+(strict_build)
+(project_tests)

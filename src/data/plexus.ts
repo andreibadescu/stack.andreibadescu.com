@@ -1,0 +1,51 @@
+// Facts about plexus shown on /cni. One home per fact: change them here.
+export const plexus = {
+  name: 'plexus',
+  tagline: 'A Kubernetes CNI written in Rust.',
+  version: '0.1.0',
+  repo: 'https://github.com/andreibadescu/plexus',
+  image: 'ghcr.io/andreibadescu/plexus',
+  chart: 'oci://ghcr.io/andreibadescu/charts/plexus',
+  clusterCIDR: '10.244.0.0/16',
+  rustLines: '3,500',
+};
+
+export const docs = {
+  installation: `${plexus.repo}/blob/main/docs/installation.md`,
+  configuration: `${plexus.repo}/blob/main/docs/configuration.md`,
+  architecture: `${plexus.repo}/blob/main/docs/architecture.md`,
+  observability: `${plexus.repo}/blob/main/docs/observability.md`,
+  troubleshooting: `${plexus.repo}/blob/main/docs/troubleshooting.md`,
+  development: `${plexus.repo}/blob/main/docs/development.md`,
+  releases: `${plexus.repo}/releases`,
+  ci: `${plexus.repo}/actions/workflows/verify.yml`,
+};
+
+// The end-to-end checks every push runs on a three-node cluster (tests/e2e/run.sh in plexus).
+export const checks = [
+  'Nodes become Ready after install',
+  "Pod gets an address from its node's CIDR",
+  'Same-node pods connect',
+  'Pods on different nodes connect',
+  'The peer sees the real pod address',
+  'Pods reach a service by name',
+  'Traffic leaving the cluster is masqueraded',
+  'Routes follow nodes',
+  'Settings reach the datapath',
+  'Metrics are exposed',
+  'Stale routes are removed',
+  'Deleting a pod frees its interface and address',
+  'Agent restart keeps pod addresses',
+  'DEL is idempotent and STATUS reports ready',
+  'Pods wait for the agent',
+];
+
+export const roadmap: { name: string; status: 'done' | 'next' | 'planned' }[] = [
+  { name: 'Pod networking: IPAM, routed veths, routes between nodes, masquerade', status: 'done' },
+  { name: 'Distribution: Helm, signed multi-arch images, metrics, settings, docs', status: 'done' },
+  { name: 'plexus CLI: status, endpoints, routes', status: 'next' },
+  { name: 'Flow observer in eBPF, Hubble-like: plexus observe', status: 'planned' },
+  { name: 'NetworkPolicy in eBPF with label identities', status: 'planned' },
+  { name: 'kube-proxy replacement in eBPF', status: 'planned' },
+  { name: 'Overlay (VXLAN, Geneve) and WireGuard encryption', status: 'planned' },
+];
