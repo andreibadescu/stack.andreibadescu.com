@@ -1,12 +1,14 @@
 // Facts about PerfCache shown on /perfcache. One home per fact: change them here.
+const version = '0.1.0';
+
 export const perfcache = {
   name: 'PerfCache',
   tagline:
     'A two-tier cache written in Rust: nanosecond reads in process, kept coherent by a shared server.',
-  version: '0.1.0',
+  version,
   license: 'MIT or Apache-2.0',
   repo: 'https://github.com/andreibadescu/perfcache',
-  image: 'ghcr.io/andreibadescu/perfcache:0.1.0',
+  image: `ghcr.io/andreibadescu/perfcache:${version}`,
   chart: 'oci://ghcr.io/andreibadescu/charts/perfcache',
   rustLines: '13,800',
   tests: 163,
@@ -38,21 +40,25 @@ export const docs = {
   workflow: `${blob}/.github/workflows/release.yml`,
 };
 
+// PerfCache's row in the comparison below.
+const own = {
+  target: 'PerfCache',
+  p50: '1.5',
+  p99: '102.5',
+  p999: '144.3',
+  calls: '4',
+  hit512: '75.50%',
+  hit1g: '78.76%',
+};
+
 // The comparison in docs/src/benchmarks.md: one reviewed full run at commit dfb4047 on
 // 2026-12-13, Apple M4 Pro with 24 GiB, lab VM with 6 CPUs; every target on 2 CPUs.
 export const benchmark = {
   ceiling: '81.43%',
   inProcess: '59%',
+  own,
   rows: [
-    {
-      target: 'PerfCache',
-      p50: '1.5',
-      p99: '102.5',
-      p999: '144.3',
-      calls: '4',
-      hit512: '75.50%',
-      hit1g: '78.76%',
-    },
+    own,
     {
       target: 'Redis',
       p50: '56.6',
@@ -137,7 +143,8 @@ export const settings = [
   },
 ];
 
-// What the tests prove, each against a real server or a kind cluster.
+// What the tests prove: against a real server, the L1 alone (single-flight loads) or a kind
+// cluster (the last).
 export const checks = [
   "A write on one instance removes the other instances' copies",
   'An invalidation that races a fetch never leaves a stale value cached',

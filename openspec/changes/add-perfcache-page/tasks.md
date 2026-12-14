@@ -14,6 +14,8 @@
 - [x] 2.2 Local preview checked on desktop and at 390 pixels
 - [ ] 2.3 Live site checked after deployment; record evidence for every scenario below
 
+- [ ] R1 Correct the claims the review disproved (latency histograms, worst-case staleness, the perfcache-core crate, which tests start servers, which changes are planned, "proven" worst case), make the try-it commands wait for the server, and fix the review's smaller points
+
 ## Evidence
 
 - PASS | The PerfCache page is at /perfcache | scripts/dev ./check at 1aa6667; scripts/dev --port 8788 wrangler pages dev dist, curl /perfcache | test "the PerfCache page is served at /perfcache and the index lists it" passes (title, image tag, helm install from oci://ghcr.io/andreibadescu/charts/perfcache with --version, kubectl apply of the tagged raw manifest, limits, SECURITY.md and repository links, / links /perfcache); wrangler answers 200; 7 of 7 tests pass; the Rust snippet compiles unchanged against perfcache's API with a stub loader (cargo check in PerfCache's dev container); the container, Helm and kubectl commands match PerfCache's Deploy page and kind test but run only once v0.1.0 is published

@@ -15,17 +15,18 @@ import {
 
 const container = `docker run -d --name perfcache \\
   -p 127.0.0.1:7470:7470 -p 127.0.0.1:7471:7471 \\
-  ${perfcache.image}
+    ${perfcache.image}
+until docker exec perfcache perfcache ping >/dev/null 2>&1; do sleep 0.2; done
 docker exec perfcache perfcache set greeting hello
 docker exec perfcache perfcache get greeting
 docker exec perfcache perfcache bench --duration 5s`;
 
 const helm = `helm install perfcache \\
   ${perfcache.chart} \\
-  --version ${perfcache.version} --namespace cache --create-namespace
+    --version ${perfcache.version} --namespace cache --create-namespace --wait
 kubectl --namespace cache run cli --rm -it --restart=Never \\
   --image=${perfcache.image} \\
-  -- ping --server perfcache:7470`;
+  -- ping --server perfcache:7470 --timeout 10s`;
 
 const kubectl = `kubectl create namespace cache
 kubectl --namespace cache apply -f \\
@@ -65,15 +66,15 @@ const highlights = [
   },
   {
     title: 'Safe when things fail',
-    text: 'L1 keeps serving while L2 is down and misses go to the loader. A reconnect or a client too slow for its invalidations clears L1, so stale data never outlives a lost message.',
+    text: 'L1 keeps serving while L2 is down and misses go to the loader. A reconnect or a client too slow for its invalidations clears L1, and a time to live caps what a lost invalidation can leave stale.',
   },
   {
     title: 'Bounded under abuse',
-    text: "The server caps each connection's memory, the number of connections, the handshake time and frame sizes, and seeds its hashing at random, so one client cannot exhaust it.",
+    text: "The server caps each connection's memory, the number of connections, the handshake time and frame sizes, and seeds its hashing at random, so one client cannot exhaust its memory or CPU.",
   },
   {
     title: 'Ready to operate',
-    text: 'Prometheus metrics with latency histograms, JSON logs, health probes, a graceful drain on SIGTERM, a non-root image, a Helm chart and a plain manifest.',
+    text: 'Prometheus metrics for requests, hits, memory, evictions and invalidations, JSON logs, alert rules, health probes, a graceful drain on SIGTERM, a non-root image, a Helm chart and a plain manifest.',
   },
 ];
 ---
@@ -127,8 +128,8 @@ const highlights = [
         <h2>What it does</h2>
         <p class="intro">
           Most reads never leave the process. When one instance writes, every other instance hears
-          about it, so a few milliseconds of staleness is the worst a reader sees, and a time to
-          live caps even that.
+          about it within milliseconds. If an invalidation is ever lost, for example across a
+          reconnect, the time to live caps how stale a read can be.
         </p>
         <div class="grid three">
           {highlights.map((h) => (
@@ -156,7 +157,9 @@ const highlights = [
             <h3>
               <code>perfcache-core</code>
             </h3>
-            <p>The L1: byte-bounded shards, W-TinyLFU eviction, single-flight loads.</p>
+            <p>
+              Shared by both tiers: the W-TinyLFU eviction policy, slot hashing and the protocol.
+            </p>
           </article>
           <article class="card">
             <h3>
@@ -168,7 +171,10 @@ const highlights = [
             <h3>
               <code>perfcache</code>
             </h3>
-            <p>The library applications use: the L1 cache and the two-tier client.</p>
+            <p>
+              The library applications use: the L1 cache, with byte-bounded shards and single-flight
+              loads, and the two-tier client.
+            </p>
           </article>
           <article class="card">
             <h3>
@@ -187,7 +193,7 @@ const highlights = [
         <h2>Try it</h2>
         <p class="intro">
           The image runs on amd64 and arm64, and the chart and manifest are tested on kind. Both
-          create a NetworkPolicy that admits only pods in the same namespace.{' '}
+          create a NetworkPolicy that admits only pods in the same namespace to the client port.{' '}
           <a href={docs.release}>Release v{perfcache.version}</a> ·{' '}
           <a href={docs.deploy}>deployment guide</a> · <a href={docs.cli}>command line</a>
         </p>
@@ -201,7 +207,7 @@ const highlights = [
               The defaults suit a private network with a few hundred connections. The{' '}
               <a href={docs.tuning}>tuning guide</a> says when to change each setting and how to
               size memory: the chart's defaults (256 MiB of entries, 128 connections, 2 MiB frames)
-              request 516 MiB and cap the pod at 1320 MiB, its proven worst case.
+              request 516 MiB and cap the pod at 1320 MiB, its worst case.
             </p>
           </article>
         </div>
@@ -247,12 +253,13 @@ const highlights = [
           </table>
         </div>
         <p class="note">
-          {benchmark.inProcess} of PerfCache's reads were answered in process, hence its 1.5 µs
-          median; its p99 and p999 come from L2 misses, which take a network round trip like any
-          server's. Its hit rate beats Redis and Valkey at 512 MiB but trails all three at 1 GiB:
-          each entry carries more bookkeeping, and the L1 caches repeat the hottest keys. Dragonfly
-          refused writes rather than evict and reached the best hit rate. No cache can beat the
-          trace's ceiling of {benchmark.ceiling}.
+          {benchmark.inProcess} of PerfCache's reads were answered in process, hence its{' '}
+          {benchmark.own.p50} µs median. Its p99 and p999 come from L2 misses, which take a network
+          round trip like any server's: its p99 is a little behind Redis and Valkey, its p999 ahead
+          of all three. Its hit rate beats Redis and Valkey at 512 MiB but trails all three at 1
+          GiB: each entry carries more bookkeeping, and the L1 caches repeat the hottest keys.
+          Dragonfly refused writes rather than evict and reached the best hit rate. No cache can
+          beat the trace's ceiling of {benchmark.ceiling}.
         </p>
         <div class="grid four">
           {performance.map((p) => (
@@ -274,7 +281,8 @@ const highlights = [
           <p class="intro">
             Server flags and client fields with their defaults. Profiles such as latency or memory
             were measured and not shipped: the only knob they could vary made no difference worth a
-            name. <a href={docs.tuning}>Tuning guide</a> ·{' '}
+            name. The server exports Prometheus metrics and can log JSON, and the chart has an
+            optional ServiceMonitor and alert rules. <a href={docs.tuning}>Tuning guide</a> ·{' '}
             <a href={docs.observability}>metrics and logs</a>
           </p>
         </div>
@@ -296,12 +304,14 @@ const highlights = [
         <div>
           <h2>Tested by breaking it</h2>
           <p class="intro">
-            The {perfcache.tests} tests start real servers and clients, then stall, flood,
-            disconnect and race them; the process tests measure the server's memory and CPU while
-            clients misbehave. On kind, <a href={docs.kindTest}>the Kubernetes test</a> installs the
-            chart and the manifest, keeps a client from another namespace out, and deletes the
-            server pod to watch it drain. Each requirement is an OpenSpec scenario with recorded
-            evidence. <a href={docs.specs}>Specs</a>
+            Unit and property tests cover the eviction policy, the protocol and the L1. The
+            integration tests among the {perfcache.tests} start real servers and clients, then
+            stall, flood, disconnect and race them, and the process tests measure the server's
+            memory and CPU while clients misbehave. On kind,{' '}
+            <a href={docs.kindTest}>the Kubernetes test</a> installs the chart and the manifest,
+            keeps a client from another namespace out, and deletes the server pod to watch it drain.
+            Each requirement is an OpenSpec scenario with recorded evidence.{' '}
+            <a href={docs.specs}>Specs</a>
           </p>
         </div>
         <ol class="checks">
@@ -317,7 +327,7 @@ const highlights = [
         <div>
           <h2>Engineering</h2>
           <p class="intro">
-            Every change is planned, tested, reviewed and checked on a clean clone.{' '}
+            Every planned change is specified, tested, reviewed and checked on a clean clone.{' '}
             <a href={docs.changes}>Plans and evidence</a> ·{' '}
             <a href={docs.workflow}>release pipeline</a>
           </p>

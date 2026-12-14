@@ -2,7 +2,7 @@
 
 Infrastructure projects by Andrei Badescu, one page each: <https://stack.andreibadescu.com>.
 Today: [plexus CNI](https://stack.andreibadescu.com/cni), a Kubernetes CNI in Rust;
-[plexus-mesh](https://stack.andreibadescu.com/mesh), a service mesh in Rust; and
+[plexus-mesh](https://stack.andreibadescu.com/mesh), a service mesh in Rust;
 [TideDB](https://stack.andreibadescu.com/tidedb), a distributed key-value database in Rust;
 and [PerfCache](https://stack.andreibadescu.com/perfcache), a two-tier cache in Rust.
 
