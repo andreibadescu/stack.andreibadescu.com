@@ -15,7 +15,7 @@ import {
 
 const container = `docker run -d --name perfcache \\
   -p 127.0.0.1:7470:7470 -p 127.0.0.1:7471:7471 \\
-    ${perfcache.image}
+  ${perfcache.image}
 until docker exec perfcache perfcache ping >/dev/null 2>&1; do sleep 0.2; done
 docker exec perfcache perfcache set greeting hello
 docker exec perfcache perfcache get greeting
@@ -23,7 +23,7 @@ docker exec perfcache perfcache bench --duration 5s`;
 
 const helm = `helm install perfcache \\
   ${perfcache.chart} \\
-    --version ${perfcache.version} --namespace cache --create-namespace --wait
+  --version ${perfcache.version} --namespace cache --create-namespace --wait
 kubectl --namespace cache run cli --rm -it --restart=Never \\
   --image=${perfcache.image} \\
   -- ping --server perfcache:7470 --timeout 10s`;
@@ -70,7 +70,7 @@ const highlights = [
   },
   {
     title: 'Bounded under abuse',
-    text: "The server caps each connection's memory, the number of connections, the handshake time and frame sizes, and seeds its hashing at random, so one client cannot exhaust its memory or CPU.",
+    text: "The server caps each connection's memory, the number of connections, the handshake time and frame sizes, and seeds its hashing at random, so one client cannot exhaust its memory and colliding keys cannot slow it down.",
   },
   {
     title: 'Ready to operate',
@@ -256,10 +256,10 @@ const highlights = [
           {benchmark.inProcess} of PerfCache's reads were answered in process, hence its{' '}
           {benchmark.own.p50} µs median. Its p99 and p999 come from L2 misses, which take a network
           round trip like any server's: its p99 is a little behind Redis and Valkey, its p999 ahead
-          of all three. Its hit rate beats Redis and Valkey at 512 MiB but trails all three at 1
-          GiB: each entry carries more bookkeeping, and the L1 caches repeat the hottest keys.
-          Dragonfly refused writes rather than evict and reached the best hit rate. No cache can
-          beat the trace's ceiling of {benchmark.ceiling}.
+          of all three. Its hit rate beats Redis and Valkey at 512&nbsp;MiB but trails all three at
+          1&nbsp;GiB: each entry carries more bookkeeping, and the L1 caches repeat the hottest
+          keys. Dragonfly refused writes rather than evict and reached the best hit rate. No cache
+          can beat the trace's ceiling of {benchmark.ceiling}.
         </p>
         <div class="grid four">
           {performance.map((p) => (

@@ -15,6 +15,7 @@
 - [ ] 2.3 Live site checked after deployment; record evidence for every scenario below
 
 - [x] R1 Correct the claims the review disproved (latency histograms, worst-case staleness, the perfcache-core crate, which tests start servers, which changes are planned, "proven" worst case), make the try-it commands wait for the server, and fix the review's smaller points
+- [ ] R2 Drop the claim that one client cannot exhaust the server's CPU, and fix the doubled indentation in two command blocks
 
 ## Evidence
 
