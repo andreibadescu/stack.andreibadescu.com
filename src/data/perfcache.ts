@@ -51,7 +51,7 @@ const own = {
   hit1g: '78.76%',
 };
 
-// The comparison in docs/src/benchmarks.md: one reviewed full run at commit dfb4047 on
+// The comparison in docs/src/benchmarks.md: one reviewed full run at commit 0a81ee6 on
 // 2026-12-13, Apple M4 Pro with 24 GiB, lab VM with 6 CPUs; every target on 2 CPUs.
 export const benchmark = {
   ceiling: '81.43%',
