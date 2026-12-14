@@ -16,7 +16,7 @@ import {
 const container = `docker run -d --name perfcache \\
   -p 127.0.0.1:7470:7470 -p 127.0.0.1:7471:7471 \\
   ${perfcache.image}
-until docker exec perfcache perfcache ping >/dev/null 2>&1; do sleep 0.2; done
+docker exec perfcache perfcache ping --wait 10s
 docker exec perfcache perfcache set greeting hello
 docker exec perfcache perfcache get greeting
 docker exec perfcache perfcache bench --duration 5s`;
@@ -26,7 +26,7 @@ const helm = `helm install perfcache \\
   --version ${perfcache.version} --namespace cache --create-namespace --wait
 kubectl --namespace cache run cli --rm -it --restart=Never \\
   --image=${perfcache.image} \\
-  -- ping --server perfcache:7470 --timeout 10s`;
+  -- ping --server perfcache:7470 --wait 30s`;
 
 const kubectl = `kubectl create namespace cache
 kubectl --namespace cache apply -f \\

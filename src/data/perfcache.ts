@@ -1,5 +1,5 @@
 // Facts about PerfCache shown on /perfcache. One home per fact: change them here.
-const version = '0.1.0';
+const version = '0.1.1';
 
 export const perfcache = {
   name: 'PerfCache',

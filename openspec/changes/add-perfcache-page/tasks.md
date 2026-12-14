@@ -16,6 +16,7 @@
 
 - [x] R1 Correct the claims the review disproved (latency histograms, worst-case staleness, the perfcache-core crate, which tests start servers, which changes are planned, "proven" worst case), make the try-it commands wait for the server, and fix the review's smaller points
 - [x] R2 Drop the claim that one client cannot exhaust the server's CPU, and fix the doubled indentation in two command blocks
+- [ ] 2.4 Follow PerfCache v0.1.1: the version, and ping --wait in the container and Helm commands
 
 ## Evidence
 
