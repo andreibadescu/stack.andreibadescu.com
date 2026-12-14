@@ -1,0 +1,314 @@
+---
+import Base from '../layouts/Base.astro';
+import Code from '../components/Code.astro';
+import MeshDiagram from '../components/MeshDiagram.astro';
+import { mesh, docs, checks, roadmap } from '../data/mesh';
+
+const local = `git clone ${mesh.repo}
+cd plexus-mesh
+scripts/dev --net cargo fetch --locked
+scripts/dev examples/local/demo.sh`;
+
+const demoOutput = `== 100 requests to echo.demo:8080 through the client proxy (80/20 split, mTLS)
+83 200 v1
+17 200 v2
+== Plaintext straight to a server proxy is refused in STRICT mode
+1 error`;
+
+const kind = `for t in proxy control; do
+  docker build -f deploy/Dockerfile \\
+    --target $t -t plexus-$t:dev .
+done
+kind load docker-image plexus-proxy:dev \\
+  plexus-control:dev
+kubectl apply -f deploy/crds.yaml
+kubectl apply -f deploy/plexus-control.yaml
+kubectl label namespace demo plexus-injection=enabled`;
+
+const e2e = `test/kind/run.sh
+# Builds the images, starts a Lima VM with no
+# host mounts, runs kind with the mesh and demo
+# workloads, makes ${checks.length} checks, deletes the VM.`;
+
+const route = `apiVersion: mesh.plexus.dev/v1alpha1
+kind: TrafficRoute
+metadata: { name: echo, namespace: demo }
+spec:
+  hosts: [echo]
+  http:
+    - route:
+        - { host: echo, subset: v1, weight: 80 }
+        - { host: echo, subset: v2, weight: 20 }
+      timeout: 2s
+      retries:
+        attempts: 2
+        retryOn: 5xx,connect-failure`;
+
+const access = `apiVersion: mesh.plexus.dev/v1alpha1
+kind: AccessPolicy
+metadata: { name: echo-callers, namespace: demo }
+spec:
+  selector: { matchLabels: { app: echo } }
+  rules:
+    - from:
+        - principals:
+            - spiffe://cluster.local/ns/demo/sa/client
+---
+apiVersion: mesh.plexus.dev/v1alpha1
+kind: MtlsPolicy
+metadata: { name: strict, namespace: demo }
+spec: { mode: STRICT }`;
+
+const highlights = [
+  {
+    title: 'mTLS with SPIFFE identities',
+    text: 'Every workload gets a short-lived certificate for spiffe://cluster.local/ns/<ns>/sa/<sa>, renewed at half its lifetime. Clients check the server’s identity, so a pod can’t impersonate a service.',
+  },
+  {
+    title: 'Access policies',
+    text: 'Allow or deny callers by SPIFFE identity, namespace and port. A matching deny wins, and revoking access also closes connections that are already open.',
+  },
+  {
+    title: 'Traffic management',
+    text: 'HTTP/1.1 and HTTP/2 routing by host, path and headers, with weighted splits between versions, round-robin, least-request or random load balancing.',
+  },
+  {
+    title: 'Resilience',
+    text: 'Retries with per-try and route timeouts, circuit breaking on connections, pending and in-flight requests, and ejection of failing endpoints.',
+  },
+  {
+    title: 'Transparent capture',
+    text: 'iptables sends a pod’s traffic through its sidecar, so applications need no changes. Kubelet probes are rewritten to keep working under STRICT mTLS.',
+  },
+  {
+    title: 'Observable',
+    text: 'Prometheus metrics per cluster and status, a config dump, certificate details, and a control plane view of every proxy and the configs it rejected.',
+  },
+];
+
+const practices = [
+  'Rust with clippy warnings as errors and unsafe code forbidden',
+  'Dependencies at least seven days old, locked, and checked by cargo-deny and Trivy',
+  'Every tool pinned and run in a container, never on the workstation',
+  'Plans as OpenSpec changes with scenarios, and recorded evidence for each one',
+  'An independent review of every change before it merges',
+  'Kubernetes tests in a disposable VM with no host shares',
+  'Signed commits',
+];
+---
+
+<Base
+  title="plexus-mesh · A service mesh in Rust"
+  description="plexus-mesh is a service mesh written in Rust: its own sidecar proxy, control plane, certificate authority and sidecar injection, with mTLS, access policies and traffic management."
+  path="/mesh"
+>
+  <header class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="kicker">Service mesh · Rust · open source</p>
+        <h1>
+          <img src="/mesh/plexus-mesh.svg" alt="" width="56" height="56" />
+          {mesh.name}
+        </h1>
+        <p class="lead">{mesh.tagline}</p>
+        <p class="sub">
+          Its own sidecar proxy in the role of Envoy, its own control plane in the role of istiod, a
+          config protocol, a certificate authority and sidecar injection: about {mesh.rustLines}{' '}
+          lines of Rust with its tests. It is the L4/L7 layer on top of the{' '}
+          <a href="/cni">plexus CNI</a>.
+        </p>
+        <p class="actions">
+          <a class="button primary" href={mesh.repo}>
+            View on GitHub
+          </a>
+          <a class="button" href="#try">
+            Try it
+          </a>
+          <a class="button" href={docs.specs}>
+            Specs
+          </a>
+        </p>
+        <ul class="facts" aria-label="Project facts">
+          <li>{mesh.status}</li>
+          <li>Apache-2.0</li>
+          <li>Kubernetes {mesh.kubernetes}+</li>
+          <li>{mesh.tests} automated tests</li>
+        </ul>
+      </div>
+      <Code title="Try it locally" code={local} />
+    </div>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="wrap">
+        <h2>What it does</h2>
+        <p class="intro">
+          Label a namespace and its pods get a sidecar. From then on their traffic is encrypted,
+          authenticated, routed and measured, with no change to the applications.
+        </p>
+        <div class="grid three">
+          {highlights.map((h) => (
+            <article class="card">
+              <h3>{h.title}</h3>
+              <p>{h.text}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="wrap">
+        <h2>How it works</h2>
+        <p class="intro">
+          The control plane builds a model of the mesh from Kubernetes and streams each proxy a
+          complete config over PXDS, its own gRPC protocol. Proxies apply a config atomically or
+          reject it and keep the last good one. The same control plane signs each workload’s
+          certificate for the identity its Kubernetes token proves, whatever the request claims.
+        </p>
+        <MeshDiagram />
+        <div class="grid four parts">
+          <article class="card">
+            <h3>
+              <code>plexus-proxy</code>
+            </h3>
+            <p>The sidecar: routing, load balancing, retries, mTLS, policy and metrics.</p>
+          </article>
+          <article class="card">
+            <h3>
+              <code>plexus-control</code>
+            </h3>
+            <p>The control plane: Kubernetes watch, PXDS server, CA and injection webhook.</p>
+          </article>
+          <article class="card">
+            <h3>
+              <code>plexus-identity</code>
+            </h3>
+            <p>SPIFFE IDs, the certificate authority and the TLS identity checks.</p>
+          </article>
+          <article class="card">
+            <h3>
+              <code>plexus-api</code>
+            </h3>
+            <p>
+              The <a href={docs.proto}>protobuf contract</a> between control plane and proxies.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="try">
+      <div class="wrap">
+        <h2>Try it</h2>
+        <p class="intro">
+          There are no published images yet, so everything builds from source. The local demo needs
+          only Docker; Kubernetes needs {mesh.kubernetes} or later for native sidecars.{' '}
+          <a href={docs.install}>Install guide</a> · <a href={docs.ports}>ports</a> ·{' '}
+          <a href={docs.develop}>development</a>
+        </p>
+        <div class="grid two">
+          <Code title="Local demo: a control plane, three proxies and two apps" code={local} />
+          <Code title="What the demo prints" code={demoOutput} />
+          <Code title="On kind" code={kind} />
+          <Code title="The full Kubernetes test" code={e2e} />
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="wrap">
+        <h2>Traffic and access as YAML</h2>
+        <p class="intro">
+          Four custom resources cover the Istio roles: <code>TrafficRoute</code> (VirtualService),
+          <code>DestinationPolicy</code> (DestinationRule), <code>AccessPolicy</code>
+          (AuthorizationPolicy) and <code>MtlsPolicy</code> (PeerAuthentication).{' '}
+          <a href={docs.policies}>Policy reference</a>
+        </p>
+        <div class="grid two">
+          <Code title="Split traffic 80/20 with retries" code={route} />
+          <Code title="Only sa/client may call echo, and only over mTLS" code={access} />
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <div>
+          <h2>Tested on real clusters</h2>
+          <p class="intro">
+            Before a change is accepted, its Kubernetes test builds the images, starts kind with
+            Kubernetes 1.36 in a disposable VM and runs these checks. The {mesh.tests} unit and
+            integration tests run the real control plane and proxies on every check.{' '}
+            <a href={docs.kindTest}>Read the test</a>.
+          </p>
+        </div>
+        <ol class="checks">
+          {checks.map((c) => (
+            <li>{c}</li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="wrap two-col">
+        <div>
+          <h2>Engineering</h2>
+          <p class="intro">
+            Each step is planned, reviewed and proven. <a href={docs.changes}>Plans and evidence</a>
+          </p>
+          <ul class="ticks">
+            {practices.map((p) => (
+              <li>{p}</li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h2>Roadmap</h2>
+          <ol class="roadmap">
+            {roadmap.map((m) => (
+              <li class={m.status}>
+                <span class="status">{m.status}</span>
+                {m.name}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <h2>Documentation</h2>
+        <div class="grid three">
+          <a class="card link" href={docs.readme}>
+            <h3>Overview</h3>
+            <p>Features, components, local demo and install</p>
+          </a>
+          <a class="card link" href={docs.policies}>
+            <h3>Policies</h3>
+            <p>AccessPolicy and MtlsPolicy semantics and examples</p>
+          </a>
+          <a class="card link" href={docs.recovery}>
+            <h3>CA backup and recovery</h3>
+            <p>Where the mesh root lives and what to do if it is lost</p>
+          </a>
+          <a class="card link" href={docs.specs}>
+            <h3>Specs</h3>
+            <p>How the mesh behaves today, scenario by scenario</p>
+          </a>
+          <a class="card link" href={docs.changes}>
+            <h3>Plans and evidence</h3>
+            <p>Every change with its design, tasks and proof</p>
+          </a>
+          <a class="card link" href={docs.manifests}>
+            <h3>Manifests</h3>
+            <p>CRDs, control plane deployment and images</p>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>

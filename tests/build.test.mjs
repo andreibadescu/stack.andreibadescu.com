@@ -14,6 +14,15 @@ test('the CNI page is served at /cni and the index lists it', () => {
   assert.match(page('index.html'), /href="\/cni"/);
 });
 
+test('the mesh page is served at /mesh and the index lists it', () => {
+  const mesh = page('mesh.html');
+  assert.match(mesh, /<title>plexus-mesh · A service mesh in Rust<\/title>/);
+  assert.match(mesh, /examples\/local\/demo\.sh/);
+  assert.match(mesh, /kubectl label namespace demo plexus-injection=enabled/);
+  assert.match(mesh, /href="https:\/\/github\.com\/andreibadescu\/plexus-mesh"/);
+  assert.match(page('index.html'), /href="\/mesh"/);
+});
+
 test('no page ships a script or an inline style', () => {
   for (const name of readdirSync(new URL('../dist/', import.meta.url)).filter((f) =>
     f.endsWith('.html'),
@@ -25,11 +34,21 @@ test('no page ships a script or an inline style', () => {
   }
 });
 
-test('stylesheets and images come from this origin', () => {
-  const html = page('cni.html');
-  for (const [, url] of html.matchAll(/(?:href|src)="([^"]+\.(?:css|svg|png|jpg|webp))"/g)) {
-    assert.ok(url.startsWith('/'), `${url} is not local`);
-    assert.ok(existsSync(new URL(`../dist${url}`, import.meta.url)), `${url} is missing`);
+test('stylesheets and images on every page come from this origin', () => {
+  const pages = readdirSync(new URL('../dist/', import.meta.url)).filter((f) =>
+    f.endsWith('.html'),
+  );
+  assert.ok(pages.length >= 3, 'expected the index, /cni and /mesh');
+  for (const name of pages) {
+    for (const [, url] of page(name).matchAll(
+      /(?:href|src)="([^"]+\.(?:css|svg|png|jpg|webp))"/g,
+    )) {
+      assert.ok(url.startsWith('/'), `${name}: ${url} is not local`);
+      assert.ok(
+        existsSync(new URL(`../dist${url}`, import.meta.url)),
+        `${name}: ${url} is missing`,
+      );
+    }
   }
 });
 

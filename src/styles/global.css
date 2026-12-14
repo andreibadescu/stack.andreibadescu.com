@@ -400,3 +400,24 @@ h3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Mesh diagram: control-plane config and certificates */
+.dp-config {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+
+.dp-config-head {
+  fill: var(--accent);
+}
+
+/* Long identifiers (SPIFFE IDs, URLs) wrap instead of widening a grid on phones. */
+.grid > * {
+  min-width: 0;
+}
+
+.card p {
+  overflow-wrap: anywhere;
+}

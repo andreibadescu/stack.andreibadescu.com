@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { plexus } from '../data/plexus';
+import { mesh } from '../data/mesh';
 ---
 
 <Base
@@ -21,6 +22,12 @@ import { plexus } from '../data/plexus';
         <img src="/cni/plexus.svg" alt="" width="48" height="48" />
         <h2>plexus CNI</h2>
         <p>{plexus.tagline}</p>
+        <p class="more">Read more →</p>
+      </a>
+      <a class="card link project" href="/mesh">
+        <img src="/mesh/plexus-mesh.svg" alt="" width="48" height="48" />
+        <h2>plexus-mesh</h2>
+        <p>{mesh.tagline}</p>
         <p class="more">Read more →</p>
       </a>
     </div>
