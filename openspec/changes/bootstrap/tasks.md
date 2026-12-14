@@ -18,3 +18,4 @@
 - PASS | The CNI page is at /cni | scripts/dev wrangler pages dev dist, curl /cni; node --test | 200; test "the CNI page is served at /cni and the index lists it" passes
 - PASS | Pages carry no scripts | node --test tests/ | "no page ships a script or an inline style" and "stylesheets and images come from this origin" pass
 - PASS | The CSP is served | curl -I http://127.0.0.1:8788/cni under wrangler pages dev | content-security-policy: default-src 'none'; ... frame-ancestors 'none'
+- PASS | The live site serves /cni | curl -I and curl https://stack.andreibadescu.com/cni after Cloudflare's first build | HTTP/2 200, title "plexus · A Kubernetes CNI in Rust", CSP default-src 'none' ... frame-ancestors 'none', no script tags
