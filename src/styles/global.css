@@ -1,5 +1,6 @@
-/* stack.andreibadescu.com: one drawing language for the whole platform, generated from the
-   registry in src/data/stack.ts.
+/* stack.andreibadescu.com: one white design for every page, coloured by layer. The home page
+   lists the systems from the registry in src/data/stack.ts; each system page keeps its own
+   drawings, in one drawing language.
 
    Type: Inter for text and, through its optical-size axis, for display; JetBrains Mono for every
    command, label and figure inside a drawing. One neutral family so the drawings carry the

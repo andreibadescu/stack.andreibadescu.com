@@ -6,7 +6,7 @@ a Kubernetes CNI; [plexus-mesh](https://stack.andreibadescu.com/mesh), a service
 [TideDB](https://stack.andreibadescu.com/tidedb), a distributed key-value database;
 [PerfCache](https://stack.andreibadescu.com/perfcache), a two-tier cache; and
 [lumen](https://stack.andreibadescu.com/lumen), an observability stack in development. The home
-page draws the whole platform, planned systems included.
+page lists every system by layer, planned ones included.
 
 A static [Astro](https://astro.build) site with no JavaScript in the browser, a strict
 Content-Security-Policy (`public/_headers`) and no third-party requests. It is hosted on
@@ -25,16 +25,18 @@ scripts/dev ./check                          # format, lint, types, build, HTML 
 ```
 
 Page content lives in `src/data/` (one home per fact), pages in `src/pages/`, styles in
-`src/styles/global.css`. The platform registry is `src/data/stack.ts`: the home page's map and
-catalogue, the systems menu, the layer bars, the footer, the totals and the preview images are
-generated from it. To add a planned system, add one entry there; a built system also gets its
-facts in `src/data/<system>.ts` and a page in `src/pages/` that uses
+`src/styles/global.css`. The platform registry is `src/data/stack.ts`: the home page's systems
+list, the systems menu, the layer bars, each page's "where it sits" list, the footer, the totals
+and the preview images are generated from it. To add a planned system, add one entry there; a
+built system also gets its facts in `src/data/<system>.ts` and a page in `src/pages/` that uses
 `src/components/ProjectPage.astro`. Icons come from Lucide (`lucide-static`), inlined at build
-time; `src/data/icons.ts` lists the ones the site uses. All motion is CSS inside
+time; `src/data/icons.ts` lists the ones the site uses. The logo is `public/favicon.svg`: the
+header, the favicon, the touch icon and the preview images all use it. All motion is CSS inside
 `@media (prefers-reduced-motion: no-preference)`.
 
 The link preview images in `public/og/` and the touch icon are generated from the registry and
-committed. After changing a fact, a system or a layer colour, regenerate and commit them:
+committed. After changing a fact, a system, a layer colour or the logo, regenerate and commit
+them:
 
 ```sh
 scripts/dev npm run og                       # public/og/*.png (1200×630) and apple-touch-icon.png
