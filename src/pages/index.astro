@@ -116,8 +116,10 @@ const descr = `${list(projects.map(noun))}, written from scratch in Rust by ${ow
                   </li>
                 ) : (
                   <li class="row s-planned">
-                    <Mark status="planned" />
-                    <span class="row-st">Planned</span>
+                    <span class="row-st">
+                      <Mark status="planned" />
+                      Planned
+                    </span>
                     <span class="row-what">{e.what}</span>
                   </li>
                 ),

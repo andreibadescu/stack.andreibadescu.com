@@ -588,7 +588,7 @@ h2 {
 /* ------------------------------------------------------------------ home: intro */
 
 .intro {
-  padding: 120px 0 128px;
+  padding: 112px 0 104px;
 }
 
 .intro-grid {
@@ -828,18 +828,7 @@ h2 {
   padding-block: 8px;
 }
 
-.s-planned .mark {
-  grid-area: icon;
-  justify-self: center;
-  width: 10px;
-  height: 10px;
-}
-
 .s-planned .row-st {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--ink-4);
 }
 
@@ -1959,7 +1948,8 @@ h2 {
 
 .tested-figs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
   gap: 16px;
   margin-top: 20px;
   padding-top: 16px;
@@ -2225,6 +2215,7 @@ h2 {
 .nb div {
   display: grid;
   grid-template-columns: 170px minmax(0, 1fr);
+  align-items: start;
   gap: 12px;
   padding: 12px 0;
   border-top: 1px solid var(--rule);
@@ -2776,14 +2767,9 @@ tr.own th {
 
   .row.s-planned {
     grid-template-areas:
-      'icon st'
-      'icon what';
+      'icon what'
+      'icon st';
     gap: 0 14px;
-    align-items: center;
-  }
-
-  .s-planned .row-st {
-    margin-top: 0;
   }
 
   .pr-list {
