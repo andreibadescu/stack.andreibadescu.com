@@ -537,6 +537,13 @@ kbd {
   transform: translateY(1px);
 }
 
+.menu-layers ul a[aria-current='page'] {
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--l);
+  text-decoration-thickness: 2px;
+}
+
 .menu-layers .is-planned {
   color: var(--ink-4);
   font-size: 13.5px;
@@ -4165,6 +4172,10 @@ tr.own th {
     transform: rotate(-6deg);
   }
 
+  .menu[open] .menu-panel {
+    animation: drop 0.25s var(--out) both;
+  }
+
   /* entrance: the hero, then the map's layers from the bottom up, then their tiles */
   .hero-title,
   .hero-copy,
@@ -4509,6 +4520,13 @@ tr.own th {
   from {
     opacity: 0;
     transform: translateY(14px);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
   }
 }
 
