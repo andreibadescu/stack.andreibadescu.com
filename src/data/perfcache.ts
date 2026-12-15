@@ -10,8 +10,8 @@ export const perfcache = {
   repo: 'https://github.com/andreibadescu/perfcache',
   image: `ghcr.io/andreibadescu/perfcache:${version}`,
   chart: 'oci://ghcr.io/andreibadescu/charts/perfcache',
-  rustLines: '13,800',
-  tests: 163,
+  rustLines: '13,900',
+  tests: 165,
 };
 
 const blob = `${perfcache.repo}/blob/main`;
