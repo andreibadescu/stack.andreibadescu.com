@@ -2,7 +2,7 @@
 // The page template every system uses. The registry gives the layer, name, icon, status and
 // figures; the page fills the sections through named slots ("does", "works", "try", "tested",
 // "engineering", "docs", optional "limits" and extras), each with an optional "<id>-lead".
-// The roadmap and "where it sits" are generated.
+// The roadmap and "where it sits" (a list of the layer and its neighbours) are generated.
 import Base from '../layouts/Base.astro';
 import Icon from './Icon.astro';
 import Mark from './Mark.astro';
@@ -98,7 +98,6 @@ const mark = (status: string, i: number) =>
 
 // Where it sits: the same layer, the core layers above and below, the cross-cutting layers.
 const core = layers.filter((l) => l.place === 'core');
-const row = (l: Layer) => core.length - core.indexOf(l);
 const neighbours: { title: string; layer: Layer; entries: (Project | Planned)[] }[] = [];
 neighbours.push({
   title: 'Same layer',
@@ -121,7 +120,6 @@ if (layer.place === 'core') {
   for (const x of layers.filter((l) => l.place !== 'core' && l !== layer))
     neighbours.push({ title: `Across: ${x.name}`, layer: x, entries: inLayer(x.id) });
 }
-// Long commands and addresses may wrap after a slash, never inside a word.
 // Long commands and addresses may wrap after a slash, never inside a word.
 const slashes = (text: string) => text.split('/');
 const primaryLines = (primary?.code ?? '').split('\n').map((text, i, all) => ({
@@ -305,81 +303,41 @@ const primaryLines = (primary?.code ?? '').split('\n').map((text, i, all) => ({
         </Section>
       ) : s.id === 'platform' ? (
         <Section id={s.id} n={s.n} title={s.title} lead={`${layer.name}: ${lower(layer.scope)}.`}>
-          <div class="sits">
-            <div class="mm">
-              {layers.map((l) => (
-                <div
-                  class:list={[
-                    'mm-lay',
-                    `l-${l.id}`,
-                    l.place === 'core' ? ['core', `r${row(l)}`] : l.place,
-                    inLayer(l.id).some((e) => e.kind === 'built') && 'has-live',
-                    l === layer && 'is-home',
-                  ]}
-                >
-                  <p class="mm-name">
-                    <Icon name={l.icon} class="mm-icon" />
-                    <span class="num">{pad(layers.indexOf(l))}</span>
-                    {l.name}
-                  </p>
-                  <ul>
-                    {inLayer(l.id).map((e) =>
-                      e.kind === 'built' ? (
-                        <li
-                          class:list={[
-                            'mm-chip',
-                            `s-${statusKey(e)}`,
-                            e.accent === accent && 'is-current',
-                          ]}
-                        >
-                          <a href={e.href} aria-current={e.accent === accent ? 'page' : undefined}>
-                            {e.name}
-                          </a>
-                        </li>
-                      ) : (
-                        <li class="mm-chip s-planned">
-                          <span class="vh">Planned: </span>
-                          {e.what}
-                        </li>
-                      ),
-                    )}
-                  </ul>
-                </div>
-              ))}
-            </div>
-            <dl class="nb">
-              {neighbours.map((nb) => (
-                <div class={`l-${nb.layer.id}`}>
-                  <dt>{nb.title}</dt>
-                  <dd>
-                    {nb.entries.length === 0 ? (
-                      <span class="muted">none yet</span>
-                    ) : (
-                      <>
-                        {nb.entries
-                          .filter((e): e is Project => e.kind === 'built')
-                          .map((e) => (
-                            <span class="nb-item">
-                              <a href={e.href}>{e.name}</a>{' '}
-                              <span class="muted">{statusText[statusKey(e)].toLowerCase()}</span>
-                            </span>
-                          ))}
-                        {nb.entries.some((e) => e.kind === 'planned') && (
-                          <span class="nb-item muted">
-                            planned:{' '}
-                            {nb.entries
-                              .filter((e): e is Planned => e.kind === 'planned')
-                              .map((e) => e.what)
-                              .join('; ')}
+          <dl class="nb">
+            {neighbours.map((nb) => (
+              <div class={`l-${nb.layer.id}`}>
+                <dt>
+                  <Icon name={nb.layer.icon} class="nb-icon" />
+                  {nb.title}
+                </dt>
+                <dd>
+                  {nb.entries.length === 0 ? (
+                    <span class="muted">none yet</span>
+                  ) : (
+                    <>
+                      {nb.entries
+                        .filter((e): e is Project => e.kind === 'built')
+                        .map((e) => (
+                          <span class="nb-item">
+                            <a href={e.href}>{e.name}</a>{' '}
+                            <span class="muted">{statusText[statusKey(e)].toLowerCase()}</span>
                           </span>
-                        )}
-                      </>
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+                        ))}
+                      {nb.entries.some((e) => e.kind === 'planned') && (
+                        <span class="nb-item muted">
+                          planned:{' '}
+                          {nb.entries
+                            .filter((e): e is Planned => e.kind === 'planned')
+                            .map((e) => e.what)
+                            .join('; ')}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </Section>
       ) : (
         <Section id={s.id} n={s.n} title={s.title} lead={s.lead}>

@@ -1,7 +1,7 @@
 // The platform as a whole: the owner, the layers, and every system in them, built or planned.
-// Adding a system means adding one entry to `projects` (built) or `planned`; the home page's map
-// and catalogue, the menus, the footer, the totals and the preview images are generated from
-// `catalogue`, so they cannot drift from the project pages.
+// Adding a system means adding one entry to `projects` (built) or `planned`; the home page's
+// systems list, the menus, the "where it sits" lists, the footer, the totals and the preview
+// images are generated from `catalogue`, so they cannot drift from the project pages.
 import { plexus, roadmap as plexusRoadmap, summary as plexusSummary } from './plexus.ts';
 import { mesh, roadmap as meshRoadmap, summary as meshSummary } from './mesh.ts';
 import { tidedb, roadmap as tidedbRoadmap, summary as tidedbSummary } from './tidedb.ts';
@@ -22,8 +22,8 @@ export const owner = {
 
 export type LayerId = 'foundation' | 'network' | 'data' | 'observability' | 'delivery';
 
-// Where a layer sits on the platform map: core layers stack from the bottom up in this order,
-// cross-cutting layers become a column beside them.
+// Core layers stack from the bottom up in this order; cross-cutting layers (left, right) span
+// all of them. A project page's "where it sits" list names its neighbours from it.
 export type Place = 'core' | 'left' | 'right';
 
 export interface Layer {

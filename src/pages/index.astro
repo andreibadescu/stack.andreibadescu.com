@@ -2,16 +2,11 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Mark from '../components/Mark.astro';
-import Glyph from '../components/Glyph.astro';
-import PlatformMap from '../components/PlatformMap.astro';
-import Term from '../components/Term.astro';
-import BenchChart from '../components/BenchChart.astro';
 import {
   owner,
   layers,
   projects,
   inLayer,
-  layerOf,
   totals,
   practices,
   statusKey,
@@ -19,43 +14,13 @@ import {
   releaseLabel,
   noun,
 } from '../data/stack';
-import { glyphs } from '../data/glyphs';
-import { cliExample } from '../data/plexus';
-import { demo, demoOutput } from '../data/tidedb';
-import { benchmark, docs as perfcacheDocs } from '../data/perfcache';
 
-const pad = (i: number) => String(i + 1).padStart(2, '0');
-const count = (text: string) => Number(text.replaceAll(',', ''));
 const list = (items: string[]) =>
   items.length > 1
     ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
     : (items[0] ?? '');
-const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-const plannedWords = words[totals.planned] ?? String(totals.planned);
-const maxLines = Math.max(...projects.map((p) => count(p.rustLines)));
-const maxTests = Math.max(...projects.map((p) => p.tests));
-const totalLines = count(totals.rustLines);
-const segments = projects.reduce<{ x: number; out: { x: number; w: number; layer: string }[] }>(
-  (acc, p) => {
-    const w = (count(p.rustLines) / totalLines) * 100;
-    acc.out.push({ x: acc.x, w: Math.max(w - 0.4, 0), layer: layerOf(p).id });
-    acc.x += w;
-    return acc;
-  },
-  { x: 0, out: [] },
-).out;
-const layerCounts = (id: (typeof layers)[number]['id']) => {
-  const entries = inLayer(id);
-  const n = (k: string) => entries.filter((e) => statusKey(e) === k).length;
-  return [
-    n('released') && `${n('released')} released`,
-    n('dev') && `${n('dev')} in development`,
-    n('planned') && `${n('planned')} planned`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-};
-const bar = (value: number, max: number) => ((value / max) * 100).toFixed(1);
+const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const inWords = (n: number) => words[n] ?? String(n);
 const descr = `${list(projects.map(noun))}, written from scratch in Rust by ${owner.name}, ${owner.role}.`;
 ---
 
@@ -64,320 +29,122 @@ const descr = `${list(projects.map(noun))}, written from scratch in Rust by ${ow
   description={`A Kubernetes platform built layer by layer: ${descr.charAt(0).toLowerCase()}${descr.slice(1)}`}
   path="/"
   og="index"
-  ogAlt={`${owner.name} · Stack: a platform map of ${totals.systems} systems in ${totals.layers} layers, ${totals.projects} built from scratch in Rust`}
+  ogAlt={`${owner.name} · Stack: a Kubernetes platform built from scratch in Rust, with ${list(projects.map((p) => p.name))}`}
 >
   <main id="main">
-    <section class="hero" aria-labelledby="top-title">
-      <div class="wrap">
-        <div class="hero-grid">
-          <div class="hero-title">
-            <p class="eyebrow">Platform engineering · Rust · Kubernetes</p>
-            <h1 id="top-title">A Kubernetes platform, built from scratch, layer by layer.</h1>
-          </div>
-          <div class="hero-copy">
-            <p class="lead">
-              {list(projects.map(noun)).replace(/^./, (c) => c.toUpperCase())} so far, each written
-              from scratch in Rust by <strong>{owner.name}</strong>, {owner.role}. {plannedWords}{' '}
-              more systems are planned; the map shows where each one fits.
-            </p>
-            <p class="actions">
-              <a class="btn btn-primary" href="#catalogue">
-                See every system
-                <Icon name="arrow-right" class="btn-arrow" />
-              </a>
-              <a class="link-icon" href={owner.github}>
-                <Icon name="github" />
-                GitHub
-              </a>
-              <a class="link-icon" href={owner.site}>
-                About me
-                <Icon name="arrow-up-right" class="ext" />
-              </a>
-            </p>
-          </div>
-        </div>
-        <PlatformMap />
-      </div>
-    </section>
-
-    <section class="section catalogue" id="catalogue" aria-labelledby="cat-title">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <p class="eyebrow">
-            <Icon name="layout-grid" />
-            Catalogue
+    <section class="intro" aria-labelledby="top-title">
+      <div class="wrap intro-grid">
+        <div class="intro-copy">
+          <p class="eyebrow">Stack · by {owner.name}</p>
+          <h1 id="top-title">A Kubernetes platform, built from scratch in Rust.</h1>
+          <p class="lead">
+            One system per layer, from how pods reach each other to where their data lives and how
+            they are watched. Each one is designed, written and tested by{' '}
+            <strong>{owner.name}</strong>, {owner.role}.
           </p>
-          <h2 id="cat-title">Every system, by layer</h2>
-          <p class="sec-lead">
-            Each layer gets its own system, written from scratch. Released and in-development
-            systems link to their pages; planned ones show only their scope, because that is all
-            there is yet.
+          <p class="actions">
+            <a class="btn btn-primary" href="#systems">
+              See the systems
+              <Icon name="arrow-down" class="btn-arrow" />
+            </a>
+            <a class="link-icon" href={owner.github}>
+              <Icon name="github" />
+              GitHub
+            </a>
+            <a class="link-icon" href={owner.site}>
+              andreibadescu.com
+              <Icon name="arrow-up-right" class="ext" />
+            </a>
           </p>
-        </div>
-        <figure class="totals reveal">
-          <figcaption>
+          <p class="intro-totals">
+            {totals.projects} systems built · {totals.planned} planned ·{' '}
             <span class="fig" id="total-rust">
               {totals.rustLines}
             </span>{' '}
-            lines of Rust and{' '}
+            lines of Rust ·{' '}
             <span class="fig" id="total-tests">
               {totals.tests}
             </span>{' '}
-            automated tests across the {totals.projects} systems built so far
-          </figcaption>
-          <svg
-            class="totals-bar"
-            viewBox="0 0 100 10"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            {segments.map((s) => (
-              <rect
-                class={`seg l-${s.layer}`}
-                x={s.x.toFixed(2)}
-                width={s.w.toFixed(2)}
-                height="10"
-              />
-            ))}
-          </svg>
-          <ol class="totals-key">
-            {projects.map((p) => (
-              <li class={`l-${layerOf(p).id}`}>
-                <span class="key-sw" aria-hidden="true" />
-                {p.name} <span class="fig">{p.rustLines}</span>
-              </li>
-            ))}
-          </ol>
-        </figure>
-        {layers.map((l, i) => (
-          <section class={`cat-layer l-${l.id}`} id={l.id} aria-labelledby={`cat-${l.id}`}>
-            <header class="cat-head reveal">
-              <span class="cat-icon">
-                <Icon name={l.icon} />
-              </span>
-              <h3 id={`cat-${l.id}`}>
-                <span class="num">{pad(i)}</span>
+            automated tests
+          </p>
+        </div>
+        <img class="intro-mark" src="/favicon.svg" alt="" width="200" height="200" />
+      </div>
+    </section>
+
+    <section class="systems" id="systems" aria-labelledby="sys-title">
+      <div class="wrap">
+        <header class="sys-head">
+          <h2 id="sys-title">Systems</h2>
+          <p>
+            {totals.projects} built and {totals.planned} planned, in {inWords(totals.layers)}{' '}
+            layers. Planned systems show only their scope until work on them starts.
+          </p>
+        </header>
+        {layers.map((l) => (
+          <section class={`layer l-${l.id} reveal`} id={l.id} aria-labelledby={`layer-${l.id}`}>
+            <div class="layer-head">
+              <h3 id={`layer-${l.id}`}>
+                <Icon name={l.icon} class="layer-icon" />
                 {l.name}
               </h3>
-              <p class="cat-scope">
-                {l.scope}
-                {l.place !== 'core' && <span class="cat-across"> · across every layer</span>}
-              </p>
-              <p class="cat-count">{layerCounts(l.id)}</p>
-            </header>
-            <ol class="entries">
+              <p>{l.scope}</p>
+            </div>
+            <ul class="rows">
               {inLayer(l.id).map((e) =>
                 e.kind === 'built' ? (
-                  <li class={`entry s-${statusKey(e)} reveal`}>
-                    <a class="entry-thumb" href={e.href} tabindex="-1" aria-hidden="true">
-                      <Glyph project={e} class="thumb-g" />
-                      <span class="thumb-cap">{glyphs[e.accent]?.caption ?? e.category}</span>
-                    </a>
-                    <div class="entry-main">
-                      <h4 class="entry-name">
-                        <a href={e.href}>
-                          <Icon name={e.icon} class="entry-icon" />
-                          {e.name}
-                          <Icon name="arrow-right" class="entry-go" />
-                        </a>
-                      </h4>
-                      <p class="entry-meta">
-                        <span class="entry-st">
-                          <Mark status={statusKey(e)} />
-                          {statusText[statusKey(e)]}
-                        </span>
-                        {releaseLabel(e) && <span class="entry-rel">{releaseLabel(e)}</span>}
-                        <span class="entry-cat">{e.category}</span>
-                      </p>
-                      <p class="entry-tag">{e.tagline}</p>
-                      <ul class="entry-points">
-                        {e.points.map((x) => (
-                          <li>{x}</li>
-                        ))}
-                      </ul>
-                    </div>
-                    <dl class="entry-figs">
-                      <div>
-                        <dt>Rust</dt>
-                        <dd>
-                          <span class="fig">{e.rustLines}</span> lines
-                          <svg
-                            class="bar"
-                            viewBox="0 0 100 6"
-                            preserveAspectRatio="none"
-                            aria-hidden="true"
-                          >
-                            <rect class="bar-bg" width="100" height="6" rx="1" />
-                            <rect
-                              class="bar-fg"
-                              width={bar(count(e.rustLines), maxLines)}
-                              height="6"
-                              rx="1"
-                            />
-                          </svg>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Tests</dt>
-                        <dd>
-                          <span class="fig">{e.tests}</span> automated
-                          <svg
-                            class="bar"
-                            viewBox="0 0 100 6"
-                            preserveAspectRatio="none"
-                            aria-hidden="true"
-                          >
-                            <rect class="bar-bg" width="100" height="6" rx="1" />
-                            <rect class="bar-fg" width={bar(e.tests, maxTests)} height="6" rx="1" />
-                          </svg>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Source</dt>
-                        <dd>
-                          {e.repo ? (
-                            <a class="link-icon" href={e.repo}>
-                              <Icon name="github" />
-                              GitHub
-                            </a>
-                          ) : (
-                            <span class="muted">not public yet</span>
-                          )}
-                        </dd>
-                      </div>
-                    </dl>
-                  </li>
-                ) : (
-                  <li class="entry s-planned reveal">
-                    <span class="entry-thumb thumb-planned" aria-hidden="true">
+                  <li class={`row s-${statusKey(e)}`}>
+                    <span class="row-icon">
                       <Icon name={e.icon} />
                     </span>
-                    <p class="entry-planned">
-                      <Mark status="planned" />
-                      <span class="entry-st">Planned</span>
-                      <span class="entry-what">{e.what}</span>
-                    </p>
+                    <span class="row-main">
+                      <a class="row-name" href={e.href}>
+                        {e.name}
+                      </a>
+                      <span class="row-tag">{e.tagline}</span>
+                    </span>
+                    <span class="row-st">
+                      <Mark status={statusKey(e)} />
+                      {statusText[statusKey(e)]}
+                      {releaseLabel(e) && <span class="row-rel">{releaseLabel(e)}</span>}
+                    </span>
+                    <span class="row-figs">
+                      <span class="fig">{e.rustLines}</span> lines ·{' '}
+                      <span class="fig">{e.tests}</span> tests
+                    </span>
+                    <Icon name="arrow-right" class="row-go" />
+                  </li>
+                ) : (
+                  <li class="row s-planned">
+                    <Mark status="planned" />
+                    <span class="row-st">Planned</span>
+                    <span class="row-what">{e.what}</span>
                   </li>
                 ),
               )}
-            </ol>
+            </ul>
           </section>
         ))}
       </div>
     </section>
 
-    <section class="section artefacts" aria-labelledby="art-title">
+    <section class="practices" aria-labelledby="pr-title">
       <div class="wrap">
-        <div class="sec-head reveal">
-          <p class="eyebrow">
-            <Icon name="square-terminal" />
-            Real output
-          </p>
-          <h2 id="art-title">What the released systems print</h2>
-          <p class="sec-lead">
-            Commands and output from the systems’ own documentation, and one measured benchmark with
-            its method published.
-          </p>
-        </div>
-        <div class="art-grid">
-          <article class="art l-network reveal">
-            <h3 class="art-h">
-              <a href="/cni">plexus CNI</a> <span>every node’s agent, from the CLI</span>
-            </h3>
-            <Term
-              title="~/plexus"
-              meta="plexus status"
-              code={`$ plexus status\n${cliExample.status}`}
-              kind="session"
-              class="term-out"
-            />
-            <p class="art-cap">
-              The example from the CLI guide: three nodes, each with its pod CIDR and its routes to
-              the other two.
-            </p>
-          </article>
-          <article class="art l-data reveal">
-            <h3 class="art-h">
-              <a href="/tidedb">TideDB</a> <span>a node crashes and the cluster heals</span>
-            </h3>
-            <Term title="~/tidedb" meta="three nodes, built from source" code={demo} />
-            <Term
-              title="output"
-              meta="excerpt, wrapped"
-              code={demoOutput}
-              kind="text"
-              class="term-sub"
-            />
-            <p class="art-cap">
-              A quorum write still succeeds with one replica down; a write that needs all three is
-              refused. The node comes back, receives the writes it missed, and a repair finds
-              nothing left to move.
-            </p>
-          </article>
-          <article class="art l-data reveal">
-            <h3 class="art-h">
-              <a href="/perfcache">PerfCache</a>{' '}
-              <span>read latency against Redis, Valkey and Dragonfly</span>
-            </h3>
-            <figure class="chart">
-              <BenchChart />
-            </figure>
-            <p class="art-cap">
-              One reviewed run on an Apple M4 Pro, each server on 2 CPUs. {benchmark.inProcess} of
-              PerfCache’s reads were answered in process, hence its {benchmark.own.p50} µs median;
-              its p99 comes from L2 misses, which cross the network like any server’s. The numbers
-              compare systems on one machine and are not absolute.{' '}
-              <a href={perfcacheDocs.benchmarks}>Method and all results</a>
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section practices" aria-labelledby="pr-title">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <p class="eyebrow">
-            <Icon name="shield-check" />
-            Engineering
-          </p>
-          <h2 id="pr-title">How the systems are built</h2>
-          <p class="sec-lead">
-            The same standard for every published system, from the first commit to the release.
-          </p>
-        </div>
-        <ol class="pr-list">
-          {practices.map((pr, i) => (
+        <header class="sys-head">
+          <h2 id="pr-title">How they are built</h2>
+          <p>The same standard for every published system, from the first commit to the release.</p>
+        </header>
+        <ul class="pr-list">
+          {practices.map((pr) => (
             <li class="reveal">
-              <span class="pr-icon">
-                <Icon name={pr.icon} />
-              </span>
-              <span class="num">{pad(i)}</span>
-              <h3>{pr.title}</h3>
+              <h3>
+                <Icon name={pr.icon} class="pr-icon" />
+                {pr.title}
+              </h3>
               <p>{pr.text}</p>
             </li>
           ))}
-        </ol>
-      </div>
-    </section>
-
-    <section class="section closing" aria-labelledby="end-title">
-      <div class="wrap closing-grid reveal">
-        <h2 id="end-title">One engineer, every layer</h2>
-        <p>
-          Design, code, tests, pipelines, releases and documentation: every part of these systems is
-          the work of {owner.name}.
-        </p>
-        <p class="actions">
-          <a class="link-icon" href={owner.site}>
-            More about Andrei
-            <Icon name="arrow-up-right" class="ext" />
-          </a>
-          <a class="link-icon" href={owner.github}>
-            <Icon name="github" />
-            Follow on GitHub
-          </a>
-        </p>
+        </ul>
       </div>
     </section>
   </main>

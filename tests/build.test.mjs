@@ -1,5 +1,5 @@
 // Checks on the built site: pages exist at their URLs, no scripts ship, every asset is local,
-// and the security headers are in place.
+// the security headers are in place, and the home page and navigation follow the registry.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -192,40 +192,47 @@ const element = (html, open) => {
 };
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-test('the platform map has a tile with an icon for every registry entry, in its layer', async () => {
+test('the systems list on / has a row for every registry entry, in its layer', async () => {
   const { layers, inLayer, catalogue, statusText, statusKey } = await registry();
-  const map = element(page('index.html'), /<figure class="map"/);
-  let tiles = 0;
+  const list = element(page('index.html'), /<section class="systems"/);
+  let rows = 0;
   for (const layer of layers) {
-    const section = element(map, new RegExp(`<section class="lay l-${layer.id}[ "]`));
-    const items = [...section.matchAll(/<li class="tile [^"]*"[^>]*>[\s\S]*?<\/li>/g)].map(
+    const section = element(list, new RegExp(`<section class="layer l-${layer.id}[ "]`));
+    assert.match(section, new RegExp(`id="${layer.id}"`), `${layer.name} has its anchor`);
+    const items = [...section.matchAll(/<li class="row [^"]*"[^>]*>[\s\S]*?<\/li>/g)].map(
       ([li]) => li,
     );
-    assert.equal(items.length, inLayer(layer.id).length, `${layer.name}: one tile per entry`);
+    assert.equal(items.length, inLayer(layer.id).length, `${layer.name}: one row per entry`);
     inLayer(layer.id).forEach((entry, i) => {
       const li = items[i];
-      assert.match(li, /<svg class="icon /, `${layer.name}: tile ${i + 1} has an icon`);
-      if (entry.kind === 'built') {
-        assert.match(li, new RegExp(`<a href="${entry.href}"`), `${entry.name} links its page`);
-        assert.match(text(li), new RegExp(escape(statusText[statusKey(entry)])), entry.name);
-      }
+      if (entry.kind !== 'built') return;
+      assert.match(li, /<svg class="icon /, `${entry.name} has an icon`);
+      assert.match(li, new RegExp(`<a class="row-name" href="${entry.href}"`), entry.name);
+      const words = text(li);
+      for (const fact of [
+        entry.name,
+        entry.tagline,
+        statusText[statusKey(entry)],
+        `${entry.rustLines} lines`,
+        `${entry.tests} tests`,
+      ])
+        assert.match(words, new RegExp(escape(fact)), `${entry.name}: ${fact}`);
     });
-    tiles += items.length;
+    rows += items.length;
   }
-  assert.equal(tiles, catalogue.length);
+  assert.equal(rows, catalogue.length);
 });
 
 test('planned slots show only their scope, with no link, name, version or figures', async () => {
   const { catalogue } = await registry();
   const planned = catalogue.filter((e) => e.kind === 'planned');
-  const index = page('index.html');
-  const map = element(index, /<figure class="map"/);
-  const tiles = [...map.matchAll(/<li class="tile s-planned"[^>]*>([\s\S]*?)<\/li>/g)];
-  assert.equal(tiles.length, planned.length);
-  tiles.forEach(([, li], i) => {
-    assert.doesNotMatch(li, /<a[\s>]/, `planned tile ${i + 1} has a link`);
+  const list = element(page('index.html'), /<section class="systems"/);
+  const rows = [...list.matchAll(/<li class="row s-planned"[^>]*>([\s\S]*?)<\/li>/g)];
+  assert.equal(rows.length, planned.length);
+  rows.forEach(([, li], i) => {
+    assert.doesNotMatch(li, /<a[\s>]/, `planned row ${i + 1} has a link`);
     assert.equal(text(li), `Planned ${planned[i].what}`);
-    assert.doesNotMatch(text(li), /\d/, `planned tile ${i + 1} shows a figure`);
+    assert.doesNotMatch(text(li), /\d/, `planned row ${i + 1} shows a figure`);
   });
   for (const name of pages()) {
     const menu = element(page(name), /<details class="menu"/);
@@ -233,6 +240,19 @@ test('planned slots show only their scope, with no link, name, version or figure
     assert.equal(items.length, planned.length, `${name}: planned slots in the menu`);
     for (const [, li] of items) assert.doesNotMatch(li, /<a[\s>]/, `${name}: a planned link`);
   }
+});
+
+// Every <svg> in the HTML is an inline icon, and every image is the logo: no drawing.
+const noDrawing = (html, where) => {
+  for (const [svg] of html.matchAll(/<svg[^>]*>/g))
+    assert.match(svg, /^<svg class="icon /, `${where} has a drawing: ${svg}`);
+  for (const [, src] of html.matchAll(/<img [^>]*src="([^"]+)"/g))
+    assert.equal(src, '/favicon.svg', `${where} shows an image other than the logo: ${src}`);
+  assert.doesNotMatch(html, /<figure[\s>]/, `${where} has a figure`);
+};
+
+test('the home page draws no diagram', () => {
+  noDrawing(element(page('index.html'), /<main id="main"/), '/');
 });
 
 test('one logo everywhere', () => {
@@ -291,6 +311,30 @@ test('every system page follows the template, in its layer colour', async () => 
       order,
       `${name} has the template's sections in order`,
     );
+  }
+});
+
+test('where it sits is a list of the layer and its neighbours, not a map', async () => {
+  const { projects, layers, inLayer, layerOf } = await registry();
+  const core = layers.filter((l) => l.place === 'core');
+  for (const project of projects) {
+    const name = `${project.href.slice(1)}.html`;
+    const section = element(page(name), /<section class="slot" id="platform"/);
+    const layer = layerOf(project);
+    const i = core.indexOf(layer);
+    const near =
+      layer.place === 'core'
+        ? [layer, core[i - 1], core[i + 1], ...layers.filter((l) => l.place !== 'core')]
+        : layers;
+    const words = text(section);
+    assert.match(words, new RegExp(escape(layer.name)), `${name} names its layer`);
+    for (const entry of near.filter(Boolean).flatMap((l) => inLayer(l.id))) {
+      if (entry.kind === 'built' && entry.href !== project.href)
+        assert.match(section, new RegExp(`<a href="${entry.href}"`), `${name}: ${entry.name}`);
+      else if (entry.kind === 'planned')
+        assert.match(words, new RegExp(escape(entry.what)), `${name}: ${entry.what}`);
+    }
+    noDrawing(section, `${name} where it sits`);
   }
 });
 
