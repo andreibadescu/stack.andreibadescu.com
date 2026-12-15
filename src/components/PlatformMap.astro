@@ -14,6 +14,7 @@ import {
   statusText,
   releaseLabel,
   type Layer,
+  type Project,
 } from '../data/stack';
 
 const pad = (i: number) => String(i + 1).padStart(2, '0');
@@ -24,6 +25,11 @@ const top = core[core.length - 1];
 const bottom = core[0];
 const delivery = layers.find((l) => l.place === 'left');
 const deliveryLive = delivery ? built(delivery) : false;
+// The first step not done yet, without its details: "Alerting: rules, ..." becomes "alerting".
+const nextStep = (p: Project) => {
+  const step = p.roadmap.find((s) => s.status !== 'done')?.name.split(/[:;]/)[0] ?? '';
+  return /^[A-Z][a-z]/.test(step) ? step.charAt(0).toLowerCase() + step.slice(1) : step;
+};
 const where = (l: Layer) =>
   l.place === 'core'
     ? ['core', `r${row(l)}`, l === top && 'is-top', l === bottom && 'is-bottom']
@@ -86,8 +92,10 @@ const where = (l: Layer) =>
                     <span class="tile-name">{e.name}</span>
                   </span>
                   <span class="tile-st">
-                    <Mark status={statusKey(e)} />
-                    {statusText[statusKey(e)]}
+                    <span class="st">
+                      <Mark status={statusKey(e)} />
+                      {statusText[statusKey(e)]}
+                    </span>
                     {releaseLabel(e) && <span class="tile-rel">{releaseLabel(e)}</span>}
                   </span>
                   <Glyph project={e} class="tile-g" />
@@ -100,6 +108,7 @@ const where = (l: Layer) =>
                     {e.roadmap.filter((s) => s.status === 'done').length} of {e.roadmap.length}{' '}
                     steps done
                   </span>
+                  {nextStep(e) && <span class="tile-next">Next: {nextStep(e)}</span>}
                 </a>
               </li>
             ) : (

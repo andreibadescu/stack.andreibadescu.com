@@ -896,6 +896,12 @@ h1 {
   min-width: 0;
 }
 
+.tile-st .st {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .tile-rel {
   flex: none;
   margin-left: auto;
@@ -989,6 +995,37 @@ h1 {
   border: 1px solid var(--l);
 }
 
+.tile-next {
+  display: none;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--l-edge);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.lay.left .tile-next,
+.lay.right .tile-next {
+  display: block;
+}
+
+/* in the tall side columns a planned tile leads with its icon */
+.lay.left .tile.s-planned .tile-top,
+.lay.right .tile.s-planned .tile-top {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.lay.left .tile.s-planned .tile-icon,
+.lay.right .tile.s-planned .tile-icon {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.5;
+  color: var(--l-line);
+}
+
 .tile-stepn {
   margin-top: 5px;
   font-family: var(--mono);
@@ -1012,7 +1049,8 @@ h1 {
 }
 
 .lay.right .tile-g {
-  margin-top: 16px;
+  margin: auto 0;
+  padding: 18px 0;
 }
 
 .lay.right .tile.is-live a {
@@ -4289,16 +4327,16 @@ tr.own th {
   }
   .g-lumen .gline {
     stroke-dasharray: 100 100;
-    animation: draw 9s var(--ease) -5.6s infinite;
+    animation: draw 9s var(--ease) -2.4s infinite;
   }
   .g-lumen .gdot {
-    animation: dot 9s linear -5.6s infinite;
+    animation: dot 9s linear -2.4s infinite;
   }
   .g-lumen .d2 {
-    animation-delay: -4.4s;
+    animation-delay: -1.2s;
   }
   .g-lumen .d3 {
-    animation-delay: -3.2s;
+    animation-delay: 0s;
   }
 
   /* cni page */
