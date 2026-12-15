@@ -1,0 +1,30 @@
+---
+// A small looping drawing of what a system does, in its layer's colours: structure in the soft
+// line, owned parts in the tint, moving packets in the full colour. A system without a drawing
+// shows its icon, so a new registry entry never needs one.
+import Icon from './Icon.astro';
+import type { Project } from '../data/stack';
+import { glyphs } from '../data/glyphs';
+
+interface Props {
+  project: Project;
+  class?: string;
+}
+
+const { project, class: className } = Astro.props;
+
+const glyph = glyphs[project.accent];
+---
+
+{glyph ? (
+  <svg
+    class:list={['g', `g-${project.accent}`, className]}
+    viewBox="0 0 160 44"
+    aria-hidden="true"
+    set:html={glyph.svg}
+  />
+) : (
+  <span class:list={['g', 'g-icon', className]}>
+    <Icon name={project.icon} />
+  </span>
+)}

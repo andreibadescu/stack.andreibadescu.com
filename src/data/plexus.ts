@@ -8,6 +8,7 @@ export const plexus = {
   chart: 'oci://ghcr.io/andreibadescu/charts/plexus',
   clusterCIDR: '10.244.0.0/16',
   rustLines: '3,500',
+  tests: 64,
 };
 
 export const docs = {
@@ -20,6 +21,16 @@ export const docs = {
   cli: `${plexus.repo}/blob/main/docs/cli.md`,
   releases: `${plexus.repo}/releases`,
   ci: `${plexus.repo}/actions/workflows/verify.yml`,
+};
+
+// The example session in plexus's docs/cli.md.
+export const cliExample = {
+  status: `NODE                  AGENT  VERSION  POD CIDR       ADDRESSES  ROUTES  LAST SYNC
+plexus-control-plane  ready  0.2.0    10.244.0.0/24  3/253      2       ok, 12s ago
+plexus-worker         ready  0.2.0    10.244.1.0/24  2/253      2       ok, 12s ago
+plexus-worker2        ready  0.2.0    10.244.2.0/24  1/253      2       ok, 12s ago`,
+  routes: `NODE                  DESTINATION    VIA
+plexus-control-plane  10.244.1.0/24  172.18.0.4`,
 };
 
 // The end-to-end checks every push runs on a three-node cluster (tests/e2e/run.sh in plexus).
@@ -49,8 +60,18 @@ export const roadmap: { name: string; status: 'done' | 'next' | 'planned' }[] = 
   { name: 'Pod networking: IPAM, routed veths, routes between nodes, masquerade', status: 'done' },
   { name: 'Distribution: Helm, signed multi-arch images, metrics, settings, docs', status: 'done' },
   { name: 'plexus CLI: status, endpoints, routes', status: 'done' },
-  { name: 'Flow observer in eBPF, Hubble-like: plexus observe', status: 'next' },
+  { name: 'Flow observer in eBPF: plexus observe', status: 'next' },
   { name: 'NetworkPolicy in eBPF with label identities', status: 'planned' },
   { name: 'kube-proxy replacement in eBPF', status: 'planned' },
   { name: 'Overlay (VXLAN, Geneve) and WireGuard encryption', status: 'planned' },
 ];
+
+// The home page card for plexus.
+export const summary = {
+  category: 'Kubernetes networking',
+  points: [
+    'Routed pod networking: per-node IPAM, veth pairs, routes between nodes',
+    'A CLI, Prometheus metrics and a Helm chart that validates every setting',
+    'Signed multi-arch releases, each proven on a fresh kind cluster',
+  ],
+};

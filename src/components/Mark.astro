@@ -1,0 +1,12 @@
+---
+// A status mark: filled = released, half = in development, dashed outline = planned.
+import type { StatusKey } from '../data/stack';
+
+interface Props {
+  status: StatusKey;
+}
+
+const { status } = Astro.props;
+---
+
+<span class={`mark mark-${status}`} aria-hidden="true"></span>

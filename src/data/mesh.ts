@@ -56,3 +56,13 @@ export const roadmap: { name: string; status: 'done' | 'next' | 'planned' }[] = 
   { name: 'Delta config updates, sidecar scoping, HTTP/2 between proxies', status: 'planned' },
   { name: 'Ambient mode: a node-level L4 proxy integrated with the plexus CNI', status: 'planned' },
 ];
+
+// The home page card for plexus-mesh.
+export const summary = {
+  category: 'Service mesh',
+  points: [
+    'Its own sidecar proxy, control plane, config protocol and certificate authority',
+    'Automatic mTLS with SPIFFE identities, and access policies per workload',
+    'HTTP routing, weighted splits, retries and circuit breaking',
+  ],
+};

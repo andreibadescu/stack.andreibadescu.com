@@ -183,3 +183,13 @@ export const roadmap: { name: string; status: 'done' | 'next' | 'planned' }[] = 
   { name: 'A sidecar with bindings for Python, Go and Node', status: 'planned' },
   { name: 'Replicas with automatic failover', status: 'planned' },
 ];
+
+// The home page card for PerfCache.
+export const summary = {
+  category: 'Caching',
+  points: [
+    'In-process L1 reads in nanoseconds, with W-TinyLFU eviction',
+    'A shared L2 server that pushes invalidations to keep every L1 coherent',
+    'Benchmarked against Redis, Valkey and Dragonfly, method published',
+  ],
+};

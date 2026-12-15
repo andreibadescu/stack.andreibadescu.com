@@ -43,6 +43,26 @@ export const results = {
   repairKeys: '10,000',
 };
 
+// The five-minute demo in TideDB's README and what it printed (excerpt, wrapped).
+export const demo = `scripts/cluster.sh up        # 3 nodes, built from source
+export PATH="$PWD/target/release:$PATH"
+scripts/cluster.sh kill 2    # crash a node
+sleep 6                      # the others mark it down
+tidedb put order:1 paid
+tidedb put order:2 shipped --consistency all
+scripts/cluster.sh start 2   # it returns and gets its hints
+tidedb cluster repair`;
+
+export const demoOutput = `ok: timestamp 1797269597197.0.25151394
+    (2 replicas acknowledged)
+error: insufficient_replicas (503):
+    write: 3 replicas required, 2 answered
+INFO tidedb_node::coordinator:
+    delivered hints hints=2 target=65394965
+repair finished: 518 ranges compared,
+    518 already in sync, 0 records transferred,
+    0 errors`;
+
 // Measured on one laptop (Apple M4 Pro) running three nodes and the load generator.
 export const performance = [
   { value: '49,000', unit: 'reads/s', text: 'at quorum, p99 3.2 ms' },
@@ -84,3 +104,13 @@ export const roadmap: { name: string; status: 'done' | 'next' | 'planned' }[] = 
   { name: 'TLS between nodes and for clients, and authentication', status: 'next' },
   { name: 'A Kubernetes operator that decommissions nodes on scale-in', status: 'planned' },
 ];
+
+// The home page card for TideDB.
+export const summary = {
+  category: 'Distributed database',
+  points: [
+    'Its own LSM storage engine: write-ahead log, SSTables, compaction',
+    'Consistent hashing, quorum replication and tunable consistency',
+    'Self-healing with hinted handoff, read repair and Merkle-tree repair',
+  ],
+};
