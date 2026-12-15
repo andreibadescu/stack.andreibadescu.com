@@ -1,84 +1,89 @@
 ---
 // TideDB at a glance: any node coordinates a request, writes go to every replica, and nodes
-// gossip about each other.
+// gossip about each other. In the loop, a write arrives at node B, fans out to A and C, the
+// replicas acknowledge, and a gossip round passes under the nodes.
 const nodes = [
-  { x: 10, name: 'node A · replica' },
-  { x: 310, name: 'node B · coordinator' },
-  { x: 610, name: 'node C · replica' },
+  { x: 10, name: 'node A · replica', cls: 'tn-a' },
+  { x: 310, name: 'node B · coordinator', cls: 'tn-b' },
+  { x: 610, name: 'node C · replica', cls: 'tn-c' },
 ];
 const layers = ['coordinator', 'gossip · hints · repair', 'WAL → memtable → SSTables'];
 ---
 
-<svg
-  class="diagram"
-  viewBox="0 0 880 384"
-  role="img"
-  aria-labelledby="tidedb-title tidedb-desc"
-  xmlns="http://www.w3.org/2000/svg"
->
-  <title id="tidedb-title">How TideDB works</title>
-  <desc id="tidedb-desc">
-    A client sends a write to any node, here node B, which coordinates it. Node B sends the write to
-    all three replicas of the key, including itself, and answers the client once two of them have
-    acknowledged. Every node has the same layers: a coordinator, gossip, hinted handoff and repair,
-    and an LSM storage engine with a write-ahead log, a memtable and SSTables. The nodes gossip
-    about each other every second.
-  </desc>
-  <defs>
-    <marker
-      id="tidedb-arrow"
-      viewBox="0 0 10 10"
-      refX="9"
-      refY="5"
-      markerWidth="7"
-      markerHeight="7"
-      orient="auto-start-reverse"
-    >
-      <path d="M0 0 L10 5 L0 10 z" class="dp-arrowhead"></path>
-    </marker>
-  </defs>
-
-  <g class="dp-pod">
-    <rect x="320" y="10" width="240" height="48" rx="10"></rect>
-    <text x="440" y="40" text-anchor="middle">
-      client · tidedb CLI
-    </text>
-  </g>
-  <path d="M440 58 L 440 106" class="dp-flow" marker-end="url(#tidedb-arrow)"></path>
-  <text x="452" y="88" class="dp-small">
-    PUT user:42 · quorum
-  </text>
-
-  {nodes.map((n) => (
-    <g>
-      <g class="dp-node">
-        <rect x={n.x} y="110" width="260" height="196" rx="16" />
-        <text x={n.x + 20} y="138" class="dp-h">
-          {n.name}
-        </text>
-      </g>
-      <g class="dp-table">
-        {layers.map((_, i) => (
-          <rect x={n.x + 20} y={154 + i * 46} width="220" height="36" rx="8" />
-        ))}
-        {layers.map((l, i) => (
-          <text x={n.x + 130} y={177 + i * 46} class="dp-mono" text-anchor="middle">
-            {l}
-          </text>
-        ))}
-      </g>
+<figure class="drawing dp tide" tabindex="0">
+  <svg viewBox="0 0 880 384" role="img" aria-labelledby="tidedb-title tidedb-desc">
+    <title id="tidedb-title">How TideDB works</title>
+    <desc id="tidedb-desc">
+      A client sends a write to any node, here node B, which coordinates it. Node B sends the write
+      to all three replicas of the key, including itself, and answers the client once two of them
+      have acknowledged. Every node has the same layers: a coordinator, gossip, hinted handoff and
+      repair, and an LSM storage engine with a write-ahead log, a memtable and SSTables. The nodes
+      gossip about each other every second.
+    </desc>
+    <g class="dp-app">
+      <rect x="320" y="10" width="240" height="48" rx="9"></rect>
+      <text x="440" y="40" text-anchor="middle">
+        client · tidedb CLI
+      </text>
     </g>
-  ))}
-
-  <path d="M310 172 L 272 172" class="dp-flow" marker-end="url(#tidedb-arrow)"></path>
-  <path d="M570 172 L 608 172" class="dp-flow" marker-end="url(#tidedb-arrow)"></path>
-
-  <path d="M140 306 C 140 350, 740 350, 740 306" class="dp-config"></path>
-  <path d="M440 306 L 440 336" class="dp-config"></path>
-  <text x="440" y="352" class="dp-small" text-anchor="middle">
-    gossip every second: who is in the cluster and who is up
-  </text>
-  <text x="440" y="372" class="dp-small" text-anchor="middle">
-    every write reaches all three replicas; the client gets 200 after two acknowledge
-  </text>
-</svg>
+    <path d="M440 58 L 440 106" class="dp-flow"></path>
+    <path d="M435 98 L440 107 L445 98" class="dp-head"></path>
+    <text x="452" y="88" class="dp-small">
+      PUT user:42 · quorum
+    </text>
+    {nodes.map((n) => (
+      <g class={`tn ${n.cls}`}>
+        <g class="dp-node">
+          <rect x={n.x} y="110" width="260" height="196" rx="14" />
+          <text x={n.x + 20} y="138" class="dp-h">
+            {n.name}
+          </text>
+        </g>
+        <g class="dp-table">
+          {layers.map((_, i) => (
+            <rect
+              class={`tl tl${i + 1}`}
+              x={n.x + 20}
+              y={154 + i * 46}
+              width="220"
+              height="36"
+              rx="8"
+            />
+          ))}
+          {layers.map((l, i) => (
+            <text x={n.x + 130} y={177 + i * 46} class="dp-mono" text-anchor="middle">
+              {l}
+            </text>
+          ))}
+        </g>
+      </g>
+    ))}
+    <path d="M310 172 L 272 172" class="dp-flow"></path>
+    <path d="M280 167 L271 172 L280 177" class="dp-head"></path>
+    <path d="M570 172 L 608 172" class="dp-flow"></path>
+    <path d="M600 167 L609 172 L600 177" class="dp-head"></path>
+    <path d="M140 306 C 140 350, 740 350, 740 306" class="dp-config"></path>
+    <path d="M440 306 L 440 336" class="dp-config"></path>
+    <text x="440" y="356" class="dp-small" text-anchor="middle">
+      gossip every second: who is in the cluster and who is up
+    </text>
+    <text x="440" y="376" class="dp-small" text-anchor="middle">
+      every write reaches all three replicas; the client gets 200 after two acknowledge
+    </text>
+    <path class="dp-k dp-t1" pathLength="100" d="M440 58 L 440 106"></path>
+    <path class="dp-k dp-t2" pathLength="100" d="M310 172 L 272 172"></path>
+    <path class="dp-k dp-t2" pathLength="100" d="M570 172 L 608 172"></path>
+    <path class="dp-k dp-t3" pathLength="100" d="M272 182 L 310 182"></path>
+    <path class="dp-k dp-t4" pathLength="100" d="M440 106 L 440 58"></path>
+    <path
+      class="dp-k dp-cfg dp-t5"
+      pathLength="100"
+      d="M140 306 C 140 350, 740 350, 740 306"
+    ></path>
+  </svg>
+  <figcaption>
+    A write lands on node B, which coordinates it: B writes its own copy and sends the write to A
+    and C, answers the client once two replicas have acknowledged, and the nodes keep gossiping
+    about who is up.
+  </figcaption>
+</figure>

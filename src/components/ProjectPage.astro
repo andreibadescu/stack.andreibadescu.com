@@ -1,0 +1,391 @@
+---
+// The page template every system uses. The registry gives the layer, name, icon, status and
+// figures; the page fills the sections through named slots ("does", "works", "try", "tested",
+// "engineering", "docs", optional "limits" and extras), each with an optional "<id>-lead".
+// The roadmap and "where it sits" are generated.
+import Base from '../layouts/Base.astro';
+import Icon from './Icon.astro';
+import Mark from './Mark.astro';
+import Section from './Section.astro';
+import {
+  layers,
+  inLayer,
+  layerOf,
+  byAccent,
+  statusKey,
+  statusText,
+  releaseLabel,
+  type Accent,
+  type Layer,
+  type Project,
+  type Planned,
+} from '../data/stack';
+import type { IconName } from '../data/icons';
+
+interface Props {
+  accent: Accent;
+  title: string;
+  description: string;
+  og: string;
+  ogAlt: string;
+  statusFacts: string[];
+  primary?: { label: string; code: string };
+  noPrimary?: string;
+  actions: { href: string; label: string }[];
+  facts: { label: string; value: string; icon: IconName; code?: boolean }[];
+  extras?: { id: string; title: string; after: 'try' | 'tested' | 'engineering' }[];
+}
+
+const {
+  accent,
+  title,
+  description,
+  og,
+  ogAlt,
+  statusFacts,
+  primary,
+  noPrimary,
+  actions,
+  facts,
+  extras = [],
+} = Astro.props;
+
+const p = byAccent(accent);
+const layer = layerOf(p);
+const k = statusKey(p);
+const rel = releaseLabel(p);
+const pad = (i: number) => String(i + 1).padStart(2, '0');
+const li = layers.indexOf(layer);
+const prev = layers[li - 1];
+const next = layers[li + 1];
+const sameLayer = inLayer(layer.id);
+
+const after = (id: string) => extras.filter((x) => x.after === id);
+const order: { id: string; title: string }[] = [
+  { id: 'does', title: 'What it does' },
+  { id: 'works', title: 'How it works' },
+  { id: 'try', title: 'Try it' },
+  ...after('try'),
+  { id: 'tested', title: 'Tested' },
+  ...after('tested'),
+  { id: 'engineering', title: 'Engineering' },
+  ...after('engineering'),
+  { id: 'roadmap', title: 'Roadmap' },
+  ...(Astro.slots.has('limits') ? [{ id: 'limits', title: 'Limits' }] : []),
+  { id: 'docs', title: 'Documentation' },
+  { id: 'platform', title: 'Where it sits in the platform' },
+];
+const render = async (name: string) =>
+  Astro.slots.has(name) ? await Astro.slots.render(name) : undefined;
+const sections = await Promise.all(
+  order.map(async (s, i) => ({
+    ...s,
+    n: pad(i),
+    body: await render(s.id),
+    lead: await render(`${s.id}-lead`),
+  })),
+);
+
+// "Flow observer" becomes "flow observer"; "TLS between nodes" stays as it is.
+const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const roadmap = p.roadmap;
+const done = roadmap.filter((m) => m.status === 'done').length;
+const firstNext = roadmap.findIndex((m) => m.status === 'next');
+const nextName = firstNext >= 0 ? (roadmap[firstNext]?.name.split(':')[0] ?? '') : '';
+const roadLead = `${done} of ${roadmap.length} steps done${nextName ? `; next: ${lower(nextName)}` : ''}.`;
+const mark = (status: string, i: number) =>
+  status === 'done' ? 'released' : i === firstNext ? 'dev' : 'planned';
+
+// Where it sits: the same layer, the core layers above and below, the cross-cutting layers.
+const core = layers.filter((l) => l.place === 'core');
+const row = (l: Layer) => core.length - core.indexOf(l);
+const neighbours: { title: string; layer: Layer; entries: (Project | Planned)[] }[] = [];
+neighbours.push({
+  title: 'Same layer',
+  layer,
+  entries: sameLayer.filter((e) => e.kind === 'planned' || e.accent !== accent),
+});
+if (layer.place === 'core') {
+  const ci = core.indexOf(layer);
+  const above = core[ci + 1];
+  const below = core[ci - 1];
+  if (above)
+    neighbours.push({ title: `Above: ${above.name}`, layer: above, entries: inLayer(above.id) });
+  if (below)
+    neighbours.push({ title: `Below: ${below.name}`, layer: below, entries: inLayer(below.id) });
+  for (const x of layers.filter((l) => l.place !== 'core'))
+    neighbours.push({ title: `Across: ${x.name}`, layer: x, entries: inLayer(x.id) });
+} else {
+  for (const x of [...core].reverse())
+    neighbours.push({ title: x.name, layer: x, entries: inLayer(x.id) });
+  for (const x of layers.filter((l) => l.place !== 'core' && l !== layer))
+    neighbours.push({ title: `Across: ${x.name}`, layer: x, entries: inLayer(x.id) });
+}
+// Long commands and addresses may wrap after a slash, never inside a word.
+// Long commands and addresses may wrap after a slash, never inside a word.
+const slashes = (text: string) => text.split('/');
+const primaryLines = (primary?.code ?? '').split('\n').map((text, i, all) => ({
+  text,
+  prompt: !all[i - 1]?.trimEnd().endsWith('\\'),
+}));
+---
+
+<Base title={title} description={description} path={p.href} og={og} ogAlt={ogAlt}>
+  <nav class={`layerbar l-${layer.id}`} aria-label={`${layer.name} layer`} slot="bar">
+    <div class="wrap lb">
+      <a class="lb-layer" href={`/#${layer.id}`}>
+        <Icon name={layer.icon} class="lb-icon" />
+        <span class="num">{pad(li)}</span>
+        {layer.name}
+      </a>
+      <ul class="lb-items">
+        {sameLayer
+          .filter((e) => e.kind === 'built')
+          .map((e) => (
+            <li>
+              <a href={e.href} aria-current={e.accent === accent ? 'page' : undefined}>
+                <Icon name={e.icon} class="lb-sys" />
+                {e.name}
+              </a>
+            </li>
+          ))}
+        {sameLayer.some((e) => e.kind === 'planned') && (
+          <li class="lb-planned">
+            <Mark status="planned" />
+            {sameLayer.filter((e) => e.kind === 'planned').length} planned
+          </li>
+        )}
+      </ul>
+      <p class="lb-step">
+        {prev && (
+          <a href={`/#${prev.id}`}>
+            <span aria-hidden="true">← </span>
+            {prev.name}
+          </a>
+        )}
+        {next && (
+          <a href={`/#${next.id}`}>
+            {next.name}
+            <span aria-hidden="true"> →</span>
+          </a>
+        )}
+      </p>
+    </div>
+  </nav>
+
+  <main id="main" class={`project l-${layer.id}`}>
+    <section class="phero" aria-labelledby="top-title">
+      <div class="wrap">
+        <p class="crumbs">
+          <a href="/">Stack</a>
+          <span aria-hidden="true">/</span>
+          <a href={`/#${layer.id}`}>{layer.name}</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{p.name}</span>
+        </p>
+        <div class="phero-grid">
+          <div class="phero-copy">
+            <p class="eyebrow">
+              <Icon name={layer.icon} class="eyebrow-icon" />
+              <span class="num">{pad(li)}</span>
+              {layer.name}
+              {p.category !== layer.name ? ` · ${p.category}` : ''}
+            </p>
+            <h1 id="top-title">
+              <span class="badge">
+                <Icon name={p.icon} />
+              </span>
+              {p.name}
+            </h1>
+            <p class="lead">{p.tagline}</p>
+            {Astro.slots.has('sub') && (
+              <p class="sub">
+                <slot name="sub" />
+              </p>
+            )}
+            <p class="status-line">
+              <span class={`pill s-${k}`}>
+                <Mark status={k} />
+                {statusText[k]}
+                {rel ? ` · ${rel}` : ''}
+              </span>
+              <span>{statusFacts.join(' · ')}</span>
+            </p>
+            <div class="primary">
+              {primary ? (
+                <>
+                  <p class="primary-label">{primary.label}</p>
+                  <pre
+                    class:list={['primary-cmd', primaryLines.length > 1 && 'multi']}
+                    tabindex={primaryLines.length > 1 ? 0 : undefined}
+                  ><code>{primaryLines.map((l, i) => [i ? '\n' : '', l.prompt ? <span class="ps">$ </span> : '', slashes(l.text).map((part, j) => [j ? '/' : '', j ? <wbr /> : '', part])])}</code></pre>
+                </>
+              ) : (
+                <div class="empty">
+                  <p class="empty-t">
+                    <Mark status="planned" />
+                    No install command yet
+                  </p>
+                  <p>{noPrimary}</p>
+                </div>
+              )}
+            </div>
+            <p class="actions">
+              {p.repo ? (
+                <a class="btn btn-primary" href={p.repo}>
+                  <Icon name="github" class="btn-gh" />
+                  View on GitHub
+                </a>
+              ) : (
+                <span class="btn btn-off">
+                  <Mark status="planned" />
+                  No public repository yet
+                </span>
+              )}
+              {actions.map((a) => (
+                <a class="link-icon" href={a.href}>
+                  {a.label}
+                  <Icon name="arrow-right" class="act-go" />
+                </a>
+              ))}
+            </p>
+          </div>
+          <div class="phero-art">
+            <slot name="art" />
+          </div>
+        </div>
+        <dl class="facts">
+          {facts.map((f) => (
+            <div>
+              <dt>
+                <Icon name={f.icon} class="fact-icon" />
+                {f.label}
+              </dt>
+              <dd>
+                {f.code ? (
+                  <code>
+                    {slashes(f.value).map((part, j) => [j ? '/' : '', j ? <wbr /> : '', part])}
+                  </code>
+                ) : (
+                  f.value
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <nav class="toc" aria-label="On this page">
+          <ol>
+            {sections.map((s) => (
+              <li>
+                <a href={`#${s.id}`}>
+                  <span class="num">{s.n}</span>
+                  {s.title === 'Where it sits in the platform' ? 'Where it sits' : s.title}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </div>
+    </section>
+
+    {sections.map((s) =>
+      s.id === 'roadmap' ? (
+        <Section id={s.id} n={s.n} title={s.title} lead={roadLead}>
+          <ol class="road">
+            {roadmap.map((m, i) => (
+              <li class:list={[`rm-${m.status}`, i === firstNext && 'rm-first']}>
+                <span class="rm-st">
+                  <Mark status={mark(m.status, i)} />
+                  {m.status}
+                </span>
+                <span class="rm-name">{m.name}</span>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      ) : s.id === 'platform' ? (
+        <Section id={s.id} n={s.n} title={s.title} lead={`${layer.name}: ${lower(layer.scope)}.`}>
+          <div class="sits">
+            <div class="mm">
+              {layers.map((l) => (
+                <div
+                  class:list={[
+                    'mm-lay',
+                    `l-${l.id}`,
+                    l.place === 'core' ? ['core', `r${row(l)}`] : l.place,
+                    inLayer(l.id).some((e) => e.kind === 'built') && 'has-live',
+                    l === layer && 'is-home',
+                  ]}
+                >
+                  <p class="mm-name">
+                    <Icon name={l.icon} class="mm-icon" />
+                    <span class="num">{pad(layers.indexOf(l))}</span>
+                    {l.name}
+                  </p>
+                  <ul>
+                    {inLayer(l.id).map((e) =>
+                      e.kind === 'built' ? (
+                        <li
+                          class:list={[
+                            'mm-chip',
+                            `s-${statusKey(e)}`,
+                            e.accent === accent && 'is-current',
+                          ]}
+                        >
+                          <a href={e.href} aria-current={e.accent === accent ? 'page' : undefined}>
+                            {e.name}
+                          </a>
+                        </li>
+                      ) : (
+                        <li class="mm-chip s-planned">
+                          <span class="vh">Planned: </span>
+                          {e.what}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <dl class="nb">
+              {neighbours.map((nb) => (
+                <div class={`l-${nb.layer.id}`}>
+                  <dt>{nb.title}</dt>
+                  <dd>
+                    {nb.entries.length === 0 ? (
+                      <span class="muted">none yet</span>
+                    ) : (
+                      <>
+                        {nb.entries
+                          .filter((e): e is Project => e.kind === 'built')
+                          .map((e) => (
+                            <span class="nb-item">
+                              <a href={e.href}>{e.name}</a>{' '}
+                              <span class="muted">{statusText[statusKey(e)].toLowerCase()}</span>
+                            </span>
+                          ))}
+                        {nb.entries.some((e) => e.kind === 'planned') && (
+                          <span class="nb-item muted">
+                            planned:{' '}
+                            {nb.entries
+                              .filter((e): e is Planned => e.kind === 'planned')
+                              .map((e) => e.what)
+                              .join('; ')}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </Section>
+      ) : (
+        <Section id={s.id} n={s.n} title={s.title} lead={s.lead}>
+          <Fragment set:html={s.body} />
+        </Section>
+      ),
+    )}
+  </main>
+</Base>

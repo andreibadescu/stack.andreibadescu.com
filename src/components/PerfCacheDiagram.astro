@@ -1,92 +1,83 @@
 ---
 // PerfCache at a glance: each application instance has its own L1; writes go to the shared
-// L2 server, which pushes invalidations to every other instance.
+// L2 server, which pushes invalidations to every other instance. In the loop, instance A writes,
+// the server stores the new version and B's and C's copies are dropped.
 const apps = [
-  { x: 10, name: 'app instance A', note: 'set user:7 → L2' },
-  { x: 310, name: 'app instance B', note: 'reads hit its L1' },
-  { x: 610, name: 'app instance C', note: 'reads hit its L1' },
+  { x: 10, name: 'app instance A', note: 'set user:7 → L2', cls: 'pa' },
+  { x: 310, name: 'app instance B', note: 'reads hit its L1', cls: 'pb' },
+  { x: 610, name: 'app instance C', note: 'reads hit its L1', cls: 'pc' },
 ];
 ---
 
-<svg
-  class="diagram"
-  viewBox="0 0 880 400"
-  role="img"
-  aria-labelledby="perfcache-title perfcache-desc"
-  xmlns="http://www.w3.org/2000/svg"
->
-  <title id="perfcache-title">How PerfCache works</title>
-  <desc id="perfcache-desc">
-    Three application instances each hold an in-process L1 cache that answers reads in nanoseconds.
-    Instance A writes user:7 to the shared L2 server. The server stores the new version and pushes
-    the key and version to instances B and C, which drop older copies from their L1. A miss in an L1
-    reads from L2, and a miss there calls the application's loader, once per key at a time.
-  </desc>
-  <defs>
-    <marker
-      id="perfcache-arrow"
-      viewBox="0 0 10 10"
-      refX="9"
-      refY="5"
-      markerWidth="7"
-      markerHeight="7"
-      orient="auto-start-reverse"
-    >
-      <path d="M0 0 L10 5 L0 10 z" class="dp-arrowhead"></path>
-    </marker>
-  </defs>
-
-  {apps.map((a) => (
-    <g>
-      <g class="dp-node">
-        <rect x={a.x} y="10" width="260" height="150" rx="16" />
-        <text x={a.x + 20} y="38" class="dp-h">
-          {a.name}
+<figure class="drawing dp pcache" tabindex="0">
+  <svg viewBox="0 0 880 400" role="img" aria-labelledby="perfcache-title perfcache-desc">
+    <title id="perfcache-title">How PerfCache works</title>
+    <desc id="perfcache-desc">
+      Three application instances each hold an in-process L1 cache that answers reads in
+      nanoseconds. Instance A writes user:7 to the shared L2 server. The server stores the new
+      version and pushes the key and version to instances B and C, which drop older copies from
+      their L1. A miss in an L1 reads from L2, and a miss there calls the application's loader, once
+      per key at a time.
+    </desc>
+    {apps.map((a) => (
+      <g class={a.cls}>
+        <g class="dp-node">
+          <rect x={a.x} y="10" width="260" height="150" rx="14" />
+          <text x={a.x + 20} y="38" class="dp-h">
+            {a.name}
+          </text>
+        </g>
+        <g class="dp-pod dp-l1">
+          <rect x={a.x + 20} y="54" width="220" height="40" rx="9" />
+          <text x={a.x + 130} y="80" text-anchor="middle">
+            L1 · in process
+          </text>
+        </g>
+        <text x={a.x + 130} y="124" class="dp-small" text-anchor="middle">
+          {a.note}
         </text>
       </g>
-      <g class="dp-pod">
-        <rect x={a.x + 20} y="54" width="220" height="40" rx="10" />
-        <text x={a.x + 130} y="80" text-anchor="middle">
-          L1 · in process
-        </text>
-      </g>
-      <text x={a.x + 130} y="124" class="dp-small" text-anchor="middle">
-        {a.note}
+    ))}
+    <g class="dp-node">
+      <rect x="160" y="244" width="560" height="96" rx="14"></rect>
+      <text x="180" y="272" class="dp-h">
+        perfcache server · L2
       </text>
     </g>
-  ))}
-
-  <g class="dp-node">
-    <rect x="160" y="244" width="560" height="96" rx="16" />
-    <text x="180" y="272" class="dp-h">
-      perfcache server · L2
+    <g class="dp-table">
+      <rect class="dp-chip dp-ver" x="180" y="286" width="250" height="36" rx="8"></rect>
+      <rect class="dp-chip dp-q" x="450" y="286" width="250" height="36" rx="8"></rect>
+    </g>
+    <text x="305" y="309" class="dp-mono" text-anchor="middle">
+      versioned entries
     </text>
-  </g>
-  <g class="dp-table">
-    <rect x="180" y="286" width="250" height="36" rx="8" />
-    <rect x="450" y="286" width="250" height="36" rx="8" />
-  </g>
-  <text x="305" y="309" class="dp-mono" text-anchor="middle">
-    versioned entries
-  </text>
-  <text x="575" y="309" class="dp-mono" text-anchor="middle">
-    invalidation queues
-  </text>
-
-  <path d="M140 160 L 260 244" class="dp-flow" marker-end="url(#perfcache-arrow)"></path>
-  <text x="120" y="210" class="dp-small">
-    write
-  </text>
-  <path d="M440 244 L 440 164" class="dp-config" marker-end="url(#perfcache-arrow)"></path>
-  <path d="M620 244 L 740 164" class="dp-config" marker-end="url(#perfcache-arrow)"></path>
-  <text x="452" y="210" class="dp-small">
-    invalidate user:7 v42
-  </text>
-
-  <text x="440" y="370" class="dp-small" text-anchor="middle">
-    reads stay in process; a write reaches every other L1 within milliseconds
-  </text>
-  <text x="440" y="390" class="dp-small" text-anchor="middle">
-    an L1 miss reads L2, and an L2 miss calls the loader once per key
-  </text>
-</svg>
+    <text x="575" y="309" class="dp-mono" text-anchor="middle">
+      invalidation queues
+    </text>
+    <path d="M140 160 L 258 243" class="dp-flow"></path>
+    <path d="M247 241 L259 244 L253 233" class="dp-head"></path>
+    <text x="120" y="210" class="dp-small">
+      write
+    </text>
+    <path d="M440 244 L 440 166" class="dp-config"></path>
+    <path d="M620 244 L 738 166" class="dp-config"></path>
+    <path d="M435 174 L440 165 L445 174" class="dp-head dp-head-soft"></path>
+    <path d="M727 168 L739 165 L733 176" class="dp-head dp-head-soft"></path>
+    <text x="452" y="210" class="dp-small">
+      invalidate user:7 v42
+    </text>
+    <text x="440" y="370" class="dp-small" text-anchor="middle">
+      reads stay in process; a write reaches every other L1 within milliseconds
+    </text>
+    <text x="440" y="390" class="dp-small" text-anchor="middle">
+      an L1 miss reads L2, and an L2 miss calls the loader once per key
+    </text>
+    <path class="dp-k dp-p1" pathLength="100" d="M140 160 L 258 243"></path>
+    <path class="dp-k dp-cfg dp-p2" pathLength="100" d="M440 244 L 440 166"></path>
+    <path class="dp-k dp-cfg dp-p2" pathLength="100" d="M620 244 L 738 166"></path>
+  </svg>
+  <figcaption>
+    Instance A writes user:7 to the server, which stores version 42 and queues the key for every
+    other instance; B and C drop their old copy and read the new one on their next miss.
+  </figcaption>
+</figure>

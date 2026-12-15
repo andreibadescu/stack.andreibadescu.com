@@ -1,0 +1,147 @@
+---
+// The platform as a flat 2D drawing, generated from the registry: one tile per system in its
+// layer. Core layers stack from the bottom up; cross-cutting layers are columns beside them. A
+// request climbs the core layers, telemetry flows to observability, and rollouts from delivery
+// move only once delivery has a system.
+import Icon from './Icon.astro';
+import Mark from './Mark.astro';
+import Glyph from './Glyph.astro';
+import {
+  layers,
+  inLayer,
+  totals,
+  statusKey,
+  statusText,
+  releaseLabel,
+  type Layer,
+} from '../data/stack';
+
+const pad = (i: number) => String(i + 1).padStart(2, '0');
+const core = layers.filter((l) => l.place === 'core');
+const row = (l: Layer) => core.length - core.indexOf(l);
+const built = (l: Layer) => inLayer(l.id).some((e) => e.kind === 'built');
+const top = core[core.length - 1];
+const bottom = core[0];
+const delivery = layers.find((l) => l.place === 'left');
+const deliveryLive = delivery ? built(delivery) : false;
+const where = (l: Layer) =>
+  l.place === 'core'
+    ? ['core', `r${row(l)}`, l === top && 'is-top', l === bottom && 'is-bottom']
+    : [l.place];
+---
+
+<figure class="map" aria-labelledby="map-title">
+  <div class="map-top">
+    <div class="map-title">
+      <p class="map-name" id="map-title">
+        <Icon name="map" />
+        Platform map
+      </p>
+      <p class="map-count">
+        {totals.systems} systems in {totals.layers} layers · <strong>{totals.released}</strong>{' '}
+        released · <strong>{totals.inDevelopment}</strong> in development ·{' '}
+        <strong>{totals.planned}</strong> planned
+      </p>
+    </div>
+    <ul class="legend" aria-label="Legend">
+      <li>
+        <span class="lg lg-released" aria-hidden="true"></span>Released
+      </li>
+      <li>
+        <span class="lg lg-dev" aria-hidden="true"></span>In development
+      </li>
+      <li>
+        <span class="lg lg-planned" aria-hidden="true"></span>Planned
+      </li>
+      <li class="lg-sep">
+        <span class="lg lg-req" aria-hidden="true"></span>Request
+      </li>
+      <li>
+        <span class="lg lg-tel" aria-hidden="true"></span>Telemetry
+      </li>
+      <li>
+        <span class="lg lg-roll" aria-hidden="true"></span>Rollout
+      </li>
+    </ul>
+  </div>
+  <div class:list={['map-grid', deliveryLive && 'delivery-live']}>
+    {layers.map((l) => (
+      <section
+        class:list={['lay', `l-${l.id}`, ...where(l), built(l) && 'has-live']}
+        aria-labelledby={`map-${l.id}`}
+      >
+        <p class="lay-head" id={`map-${l.id}`}>
+          <Icon name={l.icon} class="lay-icon" />
+          <span class="num">{pad(layers.indexOf(l))}</span>
+          <span class="lay-name">{l.name}</span>
+          <span class="lay-scope">{l.scope}</span>
+        </p>
+        <ul class="tiles">
+          {inLayer(l.id).map((e) =>
+            e.kind === 'built' ? (
+              <li class={`tile s-${statusKey(e)} is-live`}>
+                <a href={e.href}>
+                  <span class="tile-top">
+                    <Icon name={e.icon} class="tile-icon" />
+                    <span class="tile-name">{e.name}</span>
+                  </span>
+                  <span class="tile-st">
+                    <Mark status={statusKey(e)} />
+                    {statusText[statusKey(e)]}
+                    {releaseLabel(e) && <span class="tile-rel">{releaseLabel(e)}</span>}
+                  </span>
+                  <Glyph project={e} class="tile-g" />
+                  <span class="tile-steps" aria-hidden="true">
+                    {e.roadmap.map((s) => (
+                      <i class={s.status === 'done' ? 'on' : undefined} />
+                    ))}
+                  </span>
+                  <span class="tile-stepn">
+                    {e.roadmap.filter((s) => s.status === 'done').length} of {e.roadmap.length}{' '}
+                    steps done
+                  </span>
+                </a>
+              </li>
+            ) : (
+              <li class="tile s-planned">
+                <span class="tile-top">
+                  <Icon name={e.icon} class="tile-icon" />
+                  <span class="tile-st">
+                    <Mark status="planned" />
+                    Planned
+                  </span>
+                </span>
+                <span class="tile-what">{e.what}</span>
+              </li>
+            ),
+          )}
+        </ul>
+        {l.place === 'core' && (
+          <>
+            <span class="lane" aria-hidden="true">
+              {l === bottom && <span class="lane-label">request</span>}
+              <i />
+            </span>
+            <span class="port port-in" aria-hidden="true">
+              {l === top && <span class="port-label">rollout</span>}
+              <i />
+            </span>
+            <span class="port port-out" aria-hidden="true">
+              {l === top && <span class="port-label">telemetry</span>}
+              <i />
+            </span>
+          </>
+        )}
+      </section>
+    ))}
+  </div>
+  <figcaption class="map-cap">
+    One tile per system in the registry, in its layer: {totals.released} released,{' '}
+    {totals.inDevelopment} in development and {totals.planned} planned, drawn dashed. A request
+    climbs from the nodes through the network to the data; every layer that runs a system reports to
+    observability.{' '}
+    {deliveryLive
+      ? 'Delivery rolls out every layer.'
+      : 'The rollout arrows from delivery stay dashed and still until its first system ships.'}
+  </figcaption>
+</figure>

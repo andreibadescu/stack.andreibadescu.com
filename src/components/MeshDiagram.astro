@@ -1,155 +1,141 @@
 ---
 // plexus-mesh at a glance: the control plane configures and certifies the sidecars, and the
-// sidecars talk mTLS to each other.
+// sidecars talk mTLS to each other. In the loop, config and certificates reach both proxies,
+// then a request leaves web's app, crosses between the proxies over mTLS and reaches api's app.
 ---
 
-<svg
-  class="diagram"
-  viewBox="0 0 880 370"
-  role="img"
-  aria-labelledby="mesh-title mesh-desc"
-  xmlns="http://www.w3.org/2000/svg"
->
-  <title id="mesh-title">How plexus-mesh works</title>
-  <desc id="mesh-desc">
-    The plexus-control control plane streams config over PXDS to every plexus-proxy sidecar and
-    signs their SPIFFE certificates. In each pod, iptables sends the app's traffic through its
-    sidecar. Sidecars talk to each other over mutual TLS and check each other's SPIFFE identity.
-  </desc>
-  <defs>
-    <marker
-      id="mesh-arrow"
-      viewBox="0 0 10 10"
-      refX="9"
-      refY="5"
-      markerWidth="7"
-      markerHeight="7"
-      orient="auto-start-reverse"
-    >
-      <path d="M0 0 L10 5 L0 10 z" class="dp-arrowhead"></path>
-    </marker>
-    <marker
-      id="mesh-config-arrow"
-      viewBox="0 0 10 10"
-      refX="9"
-      refY="5"
-      markerWidth="7"
-      markerHeight="7"
-      orient="auto-start-reverse"
-    >
-      <path d="M0 0 L10 5 L0 10 z" class="dp-config-head"></path>
-    </marker>
-  </defs>
+<figure class="drawing dp mesh" tabindex="0">
+  <svg viewBox="0 0 880 370" role="img" aria-labelledby="mesh-title mesh-desc">
+    <title id="mesh-title">How plexus-mesh works</title>
+    <desc id="mesh-desc">
+      The plexus-control control plane streams config over PXDS to every plexus-proxy sidecar and
+      signs their SPIFFE certificates. In each pod, iptables sends the app's traffic through its
+      sidecar. Sidecars talk to each other over mutual TLS and check each other's SPIFFE identity.
+    </desc>
+    <g class="dp-node dp-ctl">
+      <rect x="200" y="10" width="480" height="104" rx="14"></rect>
+      <text x="220" y="40" class="dp-h">
+        plexus-control · namespace plexus-system
+      </text>
+    </g>
+    <g class="dp-table">
+      <rect class="dp-chip" x="220" y="56" width="140" height="40" rx="8"></rect>
+      <rect class="dp-chip dp-ca" x="370" y="56" width="140" height="40" rx="8"></rect>
+      <rect class="dp-chip" x="520" y="56" width="140" height="40" rx="8"></rect>
+      <text x="290" y="81" class="dp-mono" text-anchor="middle">
+        PXDS :15010
+      </text>
+      <text x="440" y="81" class="dp-mono" text-anchor="middle">
+        CA · SPIFFE
+      </text>
+      <text x="590" y="81" class="dp-mono" text-anchor="middle">
+        injector
+      </text>
+    </g>
+    <path d="M330 114 C 330 150, 295 160, 295 198" class="dp-config"></path>
+    <path d="M550 114 C 550 150, 585 160, 585 198" class="dp-config"></path>
+    <path d="M289 190 L295 199 L301 190" class="dp-head dp-head-soft"></path>
+    <path d="M579 190 L585 199 L591 190" class="dp-head dp-head-soft"></path>
+    <text x="440" y="158" class="dp-small" text-anchor="middle">
+      config + certificates
+    </text>
 
-  <g class="dp-node">
-    <rect x="200" y="10" width="480" height="104" rx="16"></rect>
-    <text x="220" y="40" class="dp-h">
-      plexus-control · namespace plexus-system
+    <g class="dp-node">
+      <rect x="10" y="168" width="400" height="190" rx="14"></rect>
+      <text x="30" y="194" class="dp-h">
+        pod web · sa web
+      </text>
+    </g>
+    <g class="dp-node">
+      <rect x="470" y="168" width="400" height="190" rx="14"></rect>
+      <text x="490" y="194" class="dp-h">
+        pod api · sa api
+      </text>
+    </g>
+    <g class="dp-app">
+      <rect x="30" y="214" width="130" height="64" rx="9"></rect>
+      <text x="95" y="252" text-anchor="middle">
+        app
+      </text>
+    </g>
+    <g class="dp-app dp-app-in">
+      <rect x="720" y="214" width="130" height="64" rx="9"></rect>
+      <text x="785" y="252" text-anchor="middle">
+        app
+      </text>
+    </g>
+    <g class="dp-pod dp-proxy">
+      <rect x="220" y="200" width="150" height="140" rx="9"></rect>
+      <text x="235" y="226">
+        plexus-proxy
+      </text>
+      <text x="235" y="252" class="dp-small">
+        :15001 out
+      </text>
+      <text x="235" y="276" class="dp-small">
+        :15006 in
+      </text>
+      <text x="235" y="300" class="dp-small">
+        uid 1337
+      </text>
+    </g>
+    <g class="dp-pod dp-proxy">
+      <rect x="510" y="200" width="150" height="140" rx="9"></rect>
+      <text x="525" y="226">
+        plexus-proxy
+      </text>
+      <text x="525" y="252" class="dp-small">
+        :15001 out
+      </text>
+      <text x="525" y="276" class="dp-small">
+        :15006 in
+      </text>
+      <text x="525" y="300" class="dp-small">
+        uid 1337
+      </text>
+    </g>
+    <g class="dp-veth">
+      <line x1="160" y1="246" x2="220" y2="246"></line>
+      <line x1="660" y1="246" x2="720" y2="246"></line>
+    </g>
+    <text x="190" y="302" class="dp-small" text-anchor="middle">
+      iptables
     </text>
-  </g>
-  <g class="dp-table">
-    <rect x="220" y="56" width="140" height="40" rx="8"></rect>
-    <rect x="370" y="56" width="140" height="40" rx="8"></rect>
-    <rect x="520" y="56" width="140" height="40" rx="8"></rect>
-    <text x="290" y="81" class="dp-mono" text-anchor="middle">
-      PXDS :15010
+    <text x="690" y="302" class="dp-small" text-anchor="middle">
+      iptables
     </text>
-    <text x="440" y="81" class="dp-mono" text-anchor="middle">
-      CA · SPIFFE
+    <g class="dp-lock">
+      <rect x="430" y="246" width="20" height="16" rx="3"></rect>
+      <path d="M434 246 v-4 a6 6 0 0 1 12 0 v4"></path>
+    </g>
+    <text x="440" y="232" class="dp-small dp-note" text-anchor="middle">
+      mTLS
     </text>
-    <text x="590" y="81" class="dp-mono" text-anchor="middle">
-      injector
+    <path d="M372 290 L 506 290" class="dp-flow"></path>
+    <path d="M498 285 L507 290 L498 295" class="dp-head"></path>
+    <text x="440" y="314" class="dp-small" text-anchor="middle">
+      SPIFFE IDs
     </text>
-  </g>
-
-  <path
-    d="M330 114 C 330 150, 295 160, 295 196"
-    class="dp-config"
-    marker-end="url(#mesh-config-arrow)"
-  ></path>
-  <path
-    d="M550 114 C 550 150, 585 160, 585 196"
-    class="dp-config"
-    marker-end="url(#mesh-config-arrow)"
-  ></path>
-  <text x="440" y="158" class="dp-small" text-anchor="middle">
-    config + certificates
-  </text>
-
-  <g class="dp-node">
-    <rect x="10" y="168" width="400" height="190" rx="16"></rect>
-    <text x="30" y="194" class="dp-h">
-      pod web · sa web
+    <text x="440" y="331" class="dp-small" text-anchor="middle">
+      checked
     </text>
-  </g>
-  <g class="dp-node">
-    <rect x="470" y="168" width="400" height="190" rx="16"></rect>
-    <text x="490" y="194" class="dp-h">
-      pod api · sa api
-    </text>
-  </g>
-
-  <g class="dp-pod">
-    <rect x="30" y="214" width="130" height="64" rx="10"></rect>
-    <text x="95" y="252" text-anchor="middle">
-      app
-    </text>
-  </g>
-  <g class="dp-pod">
-    <rect x="720" y="214" width="130" height="64" rx="10"></rect>
-    <text x="785" y="252" text-anchor="middle">
-      app
-    </text>
-  </g>
-
-  <g class="dp-table">
-    <rect x="220" y="200" width="150" height="140" rx="10"></rect>
-    <rect x="510" y="200" width="150" height="140" rx="10"></rect>
-    <text x="235" y="226" class="dp-mono">
-      plexus-proxy
-    </text>
-    <text x="235" y="252" class="dp-mono">
-      :15001 out
-    </text>
-    <text x="235" y="276" class="dp-mono">
-      :15006 in
-    </text>
-    <text x="235" y="300" class="dp-mono">
-      uid 1337
-    </text>
-    <text x="525" y="226" class="dp-mono">
-      plexus-proxy
-    </text>
-    <text x="525" y="252" class="dp-mono">
-      :15001 out
-    </text>
-    <text x="525" y="276" class="dp-mono">
-      :15006 in
-    </text>
-    <text x="525" y="300" class="dp-mono">
-      uid 1337
-    </text>
-  </g>
-
-  <g class="dp-veth">
-    <line x1="160" y1="246" x2="220" y2="246"></line>
-    <line x1="660" y1="246" x2="720" y2="246"></line>
-  </g>
-  <text x="190" y="302" class="dp-small" text-anchor="middle">
-    iptables
-  </text>
-  <text x="690" y="302" class="dp-small" text-anchor="middle">
-    iptables
-  </text>
-
-  <text x="440" y="276" class="dp-small" text-anchor="middle">
-    mTLS
-  </text>
-  <path d="M372 290 L 508 290" class="dp-flow" marker-end="url(#mesh-arrow)"></path>
-  <text x="440" y="314" class="dp-small" text-anchor="middle">
-    SPIFFE IDs
-  </text>
-  <text x="440" y="331" class="dp-small" text-anchor="middle">
-    checked
-  </text>
-</svg>
+    <path
+      class="dp-k dp-cfg dp-c1"
+      pathLength="100"
+      d="M330 114 C 330 150, 295 160, 295 198"
+    ></path>
+    <path
+      class="dp-k dp-cfg dp-c2"
+      pathLength="100"
+      d="M550 114 C 550 150, 585 160, 585 198"
+    ></path>
+    <path class="dp-k dp-m1" pathLength="100" d="M160 246 H220"></path>
+    <path class="dp-k dp-m2" pathLength="100" d="M372 290 L 506 290"></path>
+    <path class="dp-k dp-m3" pathLength="100" d="M660 246 H720"></path>
+  </svg>
+  <figcaption>
+    Config and certificates stream from the control plane to every sidecar. A call from web’s app is
+    captured by iptables and sent through its proxy; the two proxies check each other’s SPIFFE
+    identity over mutual TLS, and api’s proxy hands the call to api’s app.
+  </figcaption>
+</figure>

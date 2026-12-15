@@ -1,0 +1,25 @@
+---
+// One numbered section of a project page: a heading column and a body.
+interface Props {
+  id: string;
+  n: string;
+  title: string;
+  // HTML rendered from the page's "<id>-lead" slot.
+  lead?: string | undefined;
+}
+
+const { id, n, title, lead } = Astro.props;
+---
+
+<section class="slot" id={id} aria-labelledby={`${id}-t`}>
+  <div class="wrap slot-grid">
+    <header class="slot-head reveal">
+      <p class="slot-n">{n}</p>
+      <h2 id={`${id}-t`}>{title}</h2>
+      {lead && <p class="slot-lead" set:html={lead} />}
+    </header>
+    <div class="slot-body reveal">
+      <slot />
+    </div>
+  </div>
+</section>

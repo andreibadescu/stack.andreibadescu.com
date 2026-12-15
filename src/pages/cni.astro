@@ -1,10 +1,15 @@
 ---
-import Base from '../layouts/Base.astro';
-import Code from '../components/Code.astro';
+import ProjectPage from '../components/ProjectPage.astro';
+import Term from '../components/Term.astro';
+import Icon from '../components/Icon.astro';
 import Datapath from '../components/Datapath.astro';
-import { plexus, docs, checks, roadmap } from '../data/plexus';
+import CniParts from '../components/CniParts.astro';
+import KindCluster from '../components/KindCluster.astro';
+import { plexus, docs, checks, cliExample } from '../data/plexus';
 
-const kubectl = `kubectl apply -f ${plexus.repo}/releases/latest/download/plexus.yaml
+const release = `${plexus.repo}/releases/latest/download`;
+
+const kubectl = `kubectl apply -f ${release}/plexus.yaml
 kubectl -n kube-system rollout status ds/plexus-agent
 kubectl get nodes   # Ready once their agent runs`;
 
@@ -20,11 +25,11 @@ networking:
 nodes: [{role: control-plane}, {role: worker}, {role: worker}]
 YAML
 kind create cluster --config kind.yaml
-kubectl apply -f ${plexus.repo}/releases/latest/download/plexus.yaml
+kubectl apply -f ${release}/plexus.yaml
 kubectl wait --for=condition=Ready nodes --all --timeout=3m`;
 
 const cli = `os=$(uname -s | tr '[:upper:]' '[:lower:]'); arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
-curl -fsSLo plexus "${plexus.repo}/releases/latest/download/plexus-$os-$arch"
+curl -fsSLo plexus "${release}/plexus-$os-$arch"
 chmod +x plexus && sudo mv plexus /usr/local/bin/
 plexus status`;
 
@@ -51,6 +56,21 @@ const highlights = [
   },
 ];
 
+const parts = [
+  {
+    name: 'plexus-cni',
+    text: 'The plugin the container runtime runs for each pod. It wires interfaces and holds no state.',
+  },
+  {
+    name: 'plexus-agent',
+    text: 'A DaemonSet that owns each node’s addresses, routes between nodes, masquerades and exports metrics.',
+  },
+  {
+    name: 'plexus-api',
+    text: 'The small JSON protocol between them, over a root-only unix socket.',
+  },
+];
+
 const practices = [
   'Rust with clippy pedantic, warnings as errors, unsafe code forbidden',
   'Every tool pinned by digest or checksum, run in containers, never on the workstation',
@@ -59,202 +79,180 @@ const practices = [
   'Privileged tests in a separate VM with no host shares',
   'Signed commits; releases signed keylessly from CI with no long-lived keys',
 ];
+
+const documentation = [
+  {
+    title: 'Installation',
+    href: docs.installation,
+    text: 'kubectl, Helm, kind, verification, upgrades, uninstall',
+  },
+  { title: 'Configuration', href: docs.configuration, text: 'Every setting with its default' },
+  {
+    title: 'CLI',
+    href: docs.cli,
+    text: 'plexus status, endpoints and routes; install and permissions',
+  },
+  {
+    title: 'Architecture',
+    href: docs.architecture,
+    text: 'Datapath, addresses, failure handling and design trade-offs',
+  },
+  { title: 'Observability', href: docs.observability, text: 'Metrics, scraping, queries, logs' },
+  {
+    title: 'Troubleshooting',
+    href: docs.troubleshooting,
+    text: 'NotReady nodes, stuck pods, CNI error codes',
+  },
+  { title: 'Releases', href: docs.releases, text: 'Manifests, charts, SBOMs and checksums' },
+];
 ---
 
-<Base
+<ProjectPage
+  accent="cni"
   title="plexus · A Kubernetes CNI in Rust"
   description="plexus is a Kubernetes CNI written in Rust: routed pod networking, Prometheus metrics, a Helm chart and signed multi-arch releases."
-  path="/cni"
+  og="cni"
+  ogAlt="plexus: a Kubernetes CNI written in Rust"
+  statusFacts={['Apache-2.0', 'amd64 · arm64', 'signed with cosign']}
+  primary={{
+    label: `Install · cluster CIDR ${plexus.clusterCIDR}`,
+    code: `kubectl apply -f ${release}/plexus.yaml`,
+  }}
+  actions={[
+    { href: '#try', label: 'Install' },
+    { href: docs.architecture, label: 'Architecture' },
+  ]}
+  facts={[
+    { label: 'Release', value: `v${plexus.version}`, icon: 'tag' },
+    { label: 'Licence', value: 'Apache-2.0', icon: 'scale' },
+    { label: 'Tests', value: `${plexus.tests} automated`, icon: 'flask-conical' },
+    { label: 'Rust', value: `${plexus.rustLines} lines`, icon: 'file-code' },
+    { label: 'Image', value: plexus.image, icon: 'container', code: true },
+    { label: 'Chart', value: plexus.chart, icon: 'ship-wheel', code: true },
+  ]}
 >
-  <header class="hero">
-    <div class="wrap hero-grid">
-      <div>
-        <p class="kicker">Kubernetes networking · Rust · open source</p>
-        <h1>
-          <img src="/cni/plexus.svg" alt="" width="56" height="56" />
-          {plexus.name}
-        </h1>
-        <p class="lead">{plexus.tagline}</p>
-        <p class="sub">
-          Pod addresses, connectivity across nodes, Services and egress, built to be read as well as
-          run: about {plexus.rustLines} lines of Rust with its tests. Every design choice is written
-          down with its trade-offs.
-        </p>
-        <p class="actions">
-          <a class="button primary" href={plexus.repo}>
-            View on GitHub
-          </a>
-          <a class="button" href="#install">
-            Install
-          </a>
-          <a class="button" href={docs.architecture}>
-            Architecture
-          </a>
-        </p>
-        <ul class="facts" aria-label="Release facts">
-          <li>v{plexus.version}</li>
-          <li>Apache-2.0</li>
-          <li>amd64 · arm64</li>
-          <li>signed with cosign</li>
-        </ul>
-      </div>
-      <Code title="Install" code={kubectl} />
+  <Fragment slot="sub">
+    Pod addresses, connectivity across nodes, Services and egress, built to be read as well as run:
+    about {plexus.rustLines} lines of Rust with its tests. Every design choice is written down with
+    its trade-offs.
+  </Fragment>
+
+  <div class="shot" slot="art">
+    <Term
+      title="~/plexus"
+      meta="the plexus CLI"
+      class="term-hero"
+      kind="session"
+      code={`$ plexus status\n${cliExample.status}\n$ plexus routes\n${cliExample.routes}`}
+      caret
+    />
+    <p class="shot-cap">
+      Every node’s agent, asked from your kubeconfig. The output is the example from the{' '}
+      <a href={docs.cli}>CLI guide</a>.
+    </p>
+  </div>
+
+  <div class="does" slot="does">
+    {highlights.map((h) => (
+      <article>
+        <h3>{h.title}</h3>
+        <p>{h.text}</p>
+      </article>
+    ))}
+  </div>
+
+  <Fragment slot="works-lead">
+    Each pod gets a veth pair. The pod side holds a /32 address and a link-local gateway; the host
+    side has no address, and a route sends the pod’s address into it. An agent on every node routes
+    the other nodes’ pod CIDRs straight to them. Pods keep their real addresses end to end, with no
+    overlay, and every packet passes through the interface where plexus’s eBPF programs will attach.
+  </Fragment>
+  <Fragment slot="works">
+    <Datapath />
+    <CniParts />
+    <dl class="parts-dl">
+      {parts.map((x) => (
+        <div>
+          <dt>
+            <code>{x.name}</code>
+          </dt>
+          <dd>{x.text}</dd>
+        </div>
+      ))}
+    </dl>
+  </Fragment>
+
+  <Fragment slot="try-lead">
+    Needs Kubernetes 1.29+, pod CIDRs allocated to nodes, kube-proxy, and nodes on one L2 network.{' '}
+    <a href={docs.installation}>Requirements and upgrades</a> ·{' '}
+    <a href={docs.configuration}>every setting and its default</a>
+  </Fragment>
+  <div class="try" slot="try">
+    <Term title="kubectl" meta={`cluster CIDR ${plexus.clusterCIDR}`} code={kubectl} />
+    <Term title="Helm" meta="any cluster CIDR" code={helm} />
+    <Term title="Try it on kind" meta="a control plane and two workers" code={kind} />
+    <Term title="The plexus CLI" meta="Linux, macOS" code={cli} />
+    <Term title="Verify the image’s signature" meta="signed keylessly from CI" code={verify} />
+  </div>
+
+  <Fragment slot="tested-lead">
+    Every push builds plexus, installs it on a fresh three-node kind cluster and runs these{' '}
+    {checks.length} checks. The same test proves each release, run against the published chart and
+    image. <a href={docs.ci}>See the runs</a>
+  </Fragment>
+  <div class="tested" slot="tested">
+    <div class="tested-side">
+      <KindCluster />
+      <dl class="tested-figs">
+        <div>
+          <dt>End-to-end checks</dt>
+          <dd>
+            <span class="fig">{checks.length}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Automated tests</dt>
+          <dd>
+            <span class="fig">{plexus.tests}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Nodes per run</dt>
+          <dd>
+            <span class="fig">3</span>
+          </dd>
+        </div>
+      </dl>
     </div>
-  </header>
+    <ol class="checks">
+      {checks.map((c) => (
+        <li>{c}</li>
+      ))}
+    </ol>
+  </div>
 
-  <main>
-    <section class="section">
-      <div class="wrap">
-        <h2>What it does</h2>
-        <div class="grid four">
-          {highlights.map((h) => (
-            <article class="card">
-              <h3>{h.title}</h3>
-              <p>{h.text}</p>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
+  <Fragment slot="engineering-lead">
+    How it is built matters as much as what it does.{' '}
+    <a href={docs.development}>Development guide</a>
+  </Fragment>
+  <ul class="eng" slot="engineering">
+    {practices.map((x) => (
+      <li>{x}</li>
+    ))}
+  </ul>
 
-    <section class="section alt">
-      <div class="wrap">
-        <h2>How it works</h2>
-        <p class="intro">
-          Each pod gets a veth pair. The pod side holds a /32 address and a link-local gateway; the
-          host side has no address, and a route sends the pod’s address into it. An agent on every
-          node routes the other nodes’ pod CIDRs straight to them. This is the same routed model
-          Cilium uses in native routing mode, and it puts every packet through the interface where
-          plexus’s eBPF programs will attach.
-        </p>
-        <Datapath />
-        <div class="grid three parts">
-          <article class="card">
-            <h3>
-              <code>plexus-cni</code>
-            </h3>
-            <p>
-              The plugin the container runtime runs for each pod. It wires interfaces and holds no
-              state.
-            </p>
-          </article>
-          <article class="card">
-            <h3>
-              <code>plexus-agent</code>
-            </h3>
-            <p>
-              A DaemonSet that owns each node’s addresses, routes between nodes, masquerades and
-              exports metrics.
-            </p>
-          </article>
-          <article class="card">
-            <h3>
-              <code>plexus-api</code>
-            </h3>
-            <p>The small JSON protocol between them, over a root-only unix socket.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="install">
-      <div class="wrap">
-        <h2>Install</h2>
-        <p class="intro">
-          Needs Kubernetes 1.29+, pod CIDRs allocated to nodes, kube-proxy, and nodes on one L2
-          network. <a href={docs.installation}>Requirements and upgrades</a> ·
-          <a href={docs.configuration}>every setting and its default</a>
-        </p>
-        <div class="grid two">
-          <Code title="kubectl (cluster CIDR 10.244.0.0/16)" code={kubectl} />
-          <Code title="Helm (any cluster CIDR)" code={helm} />
-          <Code title="Try it on kind" code={kind} />
-          <Code title="The plexus CLI (Linux, macOS)" code={cli} />
-          <Code title="Verify the image's signature" code={verify} />
-        </div>
-      </div>
-    </section>
-
-    <section class="section alt">
-      <div class="wrap two-col">
-        <div>
-          <h2>Tested on real clusters</h2>
-          <p class="intro">
-            Every push builds plexus, installs it on a fresh three-node kind cluster and runs these
-            checks. The same test proves each release, run against the published chart and image.
-            <a href={docs.ci}>See the runs</a>.
-          </p>
-        </div>
-        <ol class="checks">
-          {checks.map((c) => (
-            <li>{c}</li>
-          ))}
-        </ol>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap two-col">
-        <div>
-          <h2>Engineering</h2>
-          <p class="intro">
-            How it is built matters as much as what it does.{' '}
-            <a href={docs.development}>Development guide</a>
-          </p>
-          <ul class="ticks">
-            {practices.map((p) => (
-              <li>{p}</li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h2>Roadmap</h2>
-          <ol class="roadmap">
-            {roadmap.map((m) => (
-              <li class={m.status}>
-                <span class="status">{m.status}</span>
-                {m.name}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-    </section>
-
-    <section class="section alt">
-      <div class="wrap">
-        <h2>Documentation</h2>
-        <div class="grid three">
-          <a class="card link" href={docs.installation}>
-            <h3>Installation</h3>
-            <p>kubectl, Helm, kind, verification, upgrades, uninstall</p>
-          </a>
-          <a class="card link" href={docs.configuration}>
-            <h3>Configuration</h3>
-            <p>Every setting with its default</p>
-          </a>
-          <a class="card link" href={docs.cli}>
-            <h3>CLI</h3>
-            <p>plexus status, endpoints and routes; install and permissions</p>
-          </a>
-          <a class="card link" href={docs.architecture}>
-            <h3>Architecture</h3>
-            <p>Datapath, addresses, failure handling, Cilium comparison</p>
-          </a>
-          <a class="card link" href={docs.observability}>
-            <h3>Observability</h3>
-            <p>Metrics, scraping, queries, logs</p>
-          </a>
-          <a class="card link" href={docs.troubleshooting}>
-            <h3>Troubleshooting</h3>
-            <p>NotReady nodes, stuck pods, CNI error codes</p>
-          </a>
-          <a class="card link" href={docs.releases}>
-            <h3>Releases</h3>
-            <p>Manifests, charts, SBOMs and checksums</p>
-          </a>
-        </div>
-      </div>
-    </section>
-  </main>
-</Base>
+  <ul class="docs" slot="docs">
+    {documentation.map((d) => (
+      <li>
+        <a href={d.href}>
+          <strong>
+            <Icon name="file-text" class="docs-icon" />
+            {d.title}
+            <Icon name="arrow-up-right" class="docs-go" />
+          </strong>
+          <span>{d.text}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</ProjectPage>

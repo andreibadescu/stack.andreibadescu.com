@@ -1,8 +1,18 @@
 ---
-import Base from '../layouts/Base.astro';
-import Code from '../components/Code.astro';
+import ProjectPage from '../components/ProjectPage.astro';
+import Term from '../components/Term.astro';
+import Icon from '../components/Icon.astro';
 import TideDBDiagram from '../components/TideDBDiagram.astro';
-import { tidedb, docs, results, performance, checks, practices, roadmap } from '../data/tidedb';
+import {
+  tidedb,
+  docs,
+  results,
+  performance,
+  checks,
+  practices,
+  demo,
+  demoOutput,
+} from '../data/tidedb';
 
 const container = `docker run -d --name tidedb \\
   -p 127.0.0.1:7070:7070 \\
@@ -24,25 +34,6 @@ cd tidedb
 helm install tidedb deploy/helm/tidedb
 helm test tidedb
 kubectl exec tidedb-0 -- tidedb cluster status`;
-
-const demo = `scripts/cluster.sh up        # 3 nodes, built from source
-export PATH="$PWD/target/release:$PATH"
-scripts/cluster.sh kill 2    # crash a node
-sleep 6                      # the others mark it down
-tidedb put order:1 paid
-tidedb put order:2 shipped --consistency all
-scripts/cluster.sh start 2   # it returns and gets its hints
-tidedb cluster repair`;
-
-const demoOutput = `ok: timestamp 1797269597197.0.25151394
-    (2 replicas acknowledged)
-error: insufficient_replicas (503):
-    write: 3 replicas required, 2 answered
-INFO tidedb_node::coordinator:
-    delivered hints hints=2 target=65394965
-repair finished: 518 ranges compared,
-    518 already in sync, 0 records transferred,
-    0 errors`;
 
 const highlights = [
   {
@@ -70,243 +61,240 @@ const highlights = [
     text: 'Prometheus metrics, a Grafana dashboard, alert rules with runbooks, health probes, JSON logs and a graceful drain on SIGTERM.',
   },
 ];
+
+const parts = [
+  {
+    name: 'tidedb-storage',
+    text: 'The single-node LSM engine: write-ahead log, memtable, SSTables, compaction.',
+  },
+  {
+    name: 'tidedb-node',
+    text: 'Membership, the ring, the coordinator, hints, repair, topology and the HTTP APIs.',
+  },
+  {
+    name: 'tidedb-types',
+    text: 'Hybrid logical clock timestamps, records, consistency levels and API bodies.',
+  },
+];
+
+const documentation = [
+  {
+    title: 'Overview',
+    href: docs.readme,
+    text: 'Features, install, a five-minute demo and the HTTP API',
+  },
+  {
+    title: 'Architecture',
+    href: docs.architecture,
+    text: 'Storage, partitioning, replication and repair, from first principles',
+  },
+  {
+    title: 'Operations',
+    href: docs.operations,
+    text: 'Configuration, health checks, logs and runbooks',
+  },
+  {
+    title: 'Deployment',
+    href: docs.deployment,
+    text: 'Image, docker compose, Helm, metrics, alerts and CI/CD',
+  },
+  { title: 'Specs', href: docs.specs, text: 'How TideDB behaves today, scenario by scenario' },
+  {
+    title: 'Helm chart',
+    href: docs.chart,
+    text: 'StatefulSet, disruption budget, network policy and monitoring',
+  },
+];
 ---
 
-<Base
+<ProjectPage
+  accent="tidedb"
   title="TideDB · A distributed key-value database in Rust"
-  description="TideDB is a distributed, Dynamo-style key-value database written in Rust: LSM storage, consistent hashing, quorum replication, gossip, hinted handoff and Merkle-tree repair, with a container image, Helm chart and CI/CD."
-  path="/tidedb"
+  description="TideDB is a distributed, leaderless key-value database written in Rust: LSM storage, consistent hashing, quorum replication, gossip, hinted handoff and Merkle-tree repair, with a container image, Helm chart and CI/CD."
+  og="tidedb"
+  ogAlt="TideDB: a distributed key-value database written in Rust"
+  statusFacts={[tidedb.license, 'amd64 and arm64 images']}
+  primary={{ label: 'Run a node in a container', code: container }}
+  actions={[
+    { href: '#try', label: 'Try it' },
+    { href: docs.architecture, label: 'How it works' },
+  ]}
+  facts={[
+    { label: 'Release', value: `v${tidedb.version}`, icon: 'tag' },
+    { label: 'Licence', value: tidedb.license, icon: 'scale' },
+    { label: 'Tests', value: `${tidedb.tests} automated`, icon: 'flask-conical' },
+    { label: 'Rust', value: `${tidedb.rustLines} lines`, icon: 'file-code' },
+    { label: 'Image', value: tidedb.image, icon: 'container', code: true },
+    {
+      label: 'Kubernetes',
+      value: `Helm chart tested on ${tidedb.kubernetesTested}`,
+      icon: 'ship-wheel',
+    },
+  ]}
+  extras={[{ id: 'performance', title: 'Performance', after: 'tested' }]}
 >
-  <header class="hero">
-    <div class="wrap hero-grid">
+  <Fragment slot="sub">
+    A leaderless, replicated database built from scratch: its own storage engine, cluster
+    membership, replication and repair, in about {tidedb.rustLines} lines of Rust with its tests.
+    Around it: a container image, a Helm chart tested on kind, a monitoring stack and a CI/CD
+    pipeline.
+  </Fragment>
+
+  <div class="shot" slot="art">
+    <Term
+      title="~/tidedb"
+      meta="a node fails and the cluster heals"
+      class="term-hero"
+      code={demo}
+    />
+    <Term title="output" meta="excerpt, wrapped" class="term-hero" code={demoOutput} kind="text" />
+    <p class="shot-cap">
+      The five-minute demo from the README, on three nodes built from source: a quorum write
+      survives a crash, a write that needs all three is refused, and the returning node gets its
+      hints.
+    </p>
+  </div>
+
+  <Fragment slot="does-lead">
+    Any node accepts any request. Data is copied to three nodes, so the cluster keeps serving when
+    one fails, and the others catch it up when it returns.
+  </Fragment>
+  <div class="does does-3" slot="does">
+    {highlights.map((h) => (
+      <article>
+        <h3>{h.title}</h3>
+        <p>{h.text}</p>
+      </article>
+    ))}
+  </div>
+
+  <Fragment slot="works-lead">
+    The node that receives a request coordinates it: it finds the key's three replicas on the hash
+    ring, sends the write to all of them and answers once enough have acknowledged. A replica that
+    misses the write gets it later from a hint or a repair. Every concept is explained from first
+    principles in the <a href={docs.architecture}>architecture guide</a>.
+  </Fragment>
+  <Fragment slot="works">
+    <TideDBDiagram />
+    <dl class="parts-dl parts-4">
+      {parts.map((x) => (
+        <div>
+          <dt>
+            <code>{x.name}</code>
+          </dt>
+          <dd>{x.text}</dd>
+        </div>
+      ))}
       <div>
-        <p class="kicker">Database · Rust · open source</p>
-        <h1>
-          <img src="/tidedb/tidedb.svg" alt="" width="56" height="56" />
-          {tidedb.name}
-        </h1>
-        <p class="lead">{tidedb.tagline}</p>
-        <p class="sub">
-          The design behind Amazon DynamoDB, Apache Cassandra and Riak, built from scratch: its own
-          storage engine, cluster membership, replication and repair, in about {tidedb.rustLines}{' '}
-          lines of Rust with its tests. Around it: a container image, a Helm chart tested on kind, a
-          monitoring stack and a CI/CD pipeline.
-        </p>
-        <p class="actions">
-          <a class="button primary" href={tidedb.repo}>
-            View on GitHub
-          </a>
-          <a class="button" href="#try">
-            Try it
-          </a>
-          <a class="button" href={docs.architecture}>
-            How it works
-          </a>
-        </p>
-        <ul class="facts" aria-label="Project facts">
-          <li>v{tidedb.version}</li>
-          <li>{tidedb.license}</li>
-          <li>amd64 and arm64 images</li>
-          <li>{tidedb.tests} automated tests</li>
-        </ul>
+        <dt>
+          <code>tidedb-cli</code>
+        </dt>
+        <dd>
+          The <code>tidedb</code> command-line client, with cluster commands and a benchmark.
+        </dd>
       </div>
-      <Code title="Run a node in a container" code={container} />
+    </dl>
+  </Fragment>
+
+  <Fragment slot="try-lead">
+    The image runs on amd64 and arm64, and the Helm chart is tested on Kubernetes{' '}
+    {tidedb.kubernetesTested} with kind. <a href={docs.release}>Release v{tidedb.version}</a> ·{' '}
+    <a href={docs.deployment}>deployment guide</a> · <a href={docs.operations}>operations</a>
+  </Fragment>
+  <div class="try" slot="try">
+    <Term title="Three nodes with Prometheus and Grafana" meta="docker compose" code={compose} />
+    <Term title="On Kubernetes" meta="Helm" code={helm} />
+  </div>
+
+  <Fragment slot="tested-lead">
+    Real nodes, crashed, restarted and isolated on purpose.{' '}
+    <a href={docs.testing}>How it is tested</a>
+  </Fragment>
+  <div class="tested" slot="tested">
+    <div class="tested-side">
+      <p class="tested-text">
+        Many of the {tidedb.tests} tests start real nodes in one process, then crash, restart and
+        isolate them. A <a href={docs.chaos}>chaos test</a> kills nodes at random under quorum
+        writes: in {results.chaosSeconds} seconds on GitHub Actions it went through{' '}
+        {results.chaosEvents} crashes and stops, and all {results.chaosWrites} acknowledged writes
+        survived. On kind, <a href={docs.kindTest}>the Kubernetes test</a> deletes a pod during{' '}
+        {results.podDeleteWrites} writes and restarts every pod during {results.rolloutWrites} more:
+        none fails or is lost. Each of the {tidedb.scenarios} requirement scenarios maps to an
+        automated test or check.
+      </p>
+      <dl class="tested-figs">
+        <div>
+          <dt>Crashes and stops</dt>
+          <dd>
+            <span class="fig">{results.chaosEvents}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Writes, all kept</dt>
+          <dd>
+            <span class="fig">{results.chaosWrites}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Scenarios</dt>
+          <dd>
+            <span class="fig">{tidedb.scenarios}</span>
+          </dd>
+        </div>
+      </dl>
     </div>
-  </header>
+    <ol class="checks">
+      {checks.map((c) => (
+        <li>{c}</li>
+      ))}
+    </ol>
+  </div>
 
-  <main>
-    <section class="section">
-      <div class="wrap">
-        <h2>What it does</h2>
-        <p class="intro">
-          Any node accepts any request. Data is copied to three nodes, so the cluster keeps serving
-          when one fails, and the others catch it up when it returns.
+  <Fragment slot="performance-lead">
+    Measured on one laptop running three nodes and the load generator, so they compete for the same
+    CPU and disk. Indicative, not a benchmark claim.{' '}
+    <a href={docs.benchmarks}>All numbers and how to reproduce them</a>
+  </Fragment>
+  <ul class="perf" slot="performance">
+    {performance.map((p) => (
+      <li>
+        <p class="perf-v">
+          <span class="fig">{p.value}</span> <span class="perf-u">{p.unit}</span>
         </p>
-        <div class="grid three">
-          {highlights.map((h) => (
-            <article class="card">
-              <h3>{h.title}</h3>
-              <p>{h.text}</p>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
+        <p class="perf-t">{p.text}</p>
+      </li>
+    ))}
+  </ul>
 
-    <section class="section alt">
-      <div class="wrap">
-        <h2>How it works</h2>
-        <p class="intro">
-          The node that receives a request coordinates it: it finds the key's three replicas on the
-          hash ring, sends the write to all of them and answers once enough have acknowledged. A
-          replica that misses the write gets it later from a hint or a repair. Every concept is
-          explained from first principles in the <a href={docs.architecture}>architecture guide</a>.
-        </p>
-        <TideDBDiagram />
-        <div class="grid four parts">
-          <article class="card">
-            <h3>
-              <code>tidedb-storage</code>
-            </h3>
-            <p>The single-node LSM engine: write-ahead log, memtable, SSTables, compaction.</p>
-          </article>
-          <article class="card">
-            <h3>
-              <code>tidedb-node</code>
-            </h3>
-            <p>Membership, the ring, the coordinator, hints, repair, topology and the HTTP APIs.</p>
-          </article>
-          <article class="card">
-            <h3>
-              <code>tidedb-cli</code>
-            </h3>
-            <p>
-              The <code>tidedb</code> command-line client, with cluster commands and a benchmark.
-            </p>
-          </article>
-          <article class="card">
-            <h3>
-              <code>tidedb-types</code>
-            </h3>
-            <p>Hybrid logical clock timestamps, records, consistency levels and API bodies.</p>
-          </article>
-        </div>
-      </div>
-    </section>
+  <Fragment slot="engineering-lead">
+    Every change is specified, tested and checked in CI.{' '}
+    <a href={docs.changes}>Plans and evidence</a> · <a href={docs.workflow}>pipeline</a>
+  </Fragment>
+  <ul class="eng" slot="engineering">
+    {practices.map((x) => (
+      <li>{x}</li>
+    ))}
+  </ul>
 
-    <section class="section" id="try">
-      <div class="wrap">
-        <h2>Try it</h2>
-        <p class="intro">
-          The image runs on amd64 and arm64, and the Helm chart is tested on Kubernetes{' '}
-          {tidedb.kubernetesTested} with kind. <a href={docs.release}>Release v{tidedb.version}</a>{' '}
-          · <a href={docs.deployment}>deployment guide</a> ·{' '}
-          <a href={docs.operations}>operations</a>
-        </p>
-        <div class="grid two">
-          <Code title="Three nodes with Prometheus and Grafana" code={compose} />
-          <Code title="On Kubernetes" code={helm} />
-          <Code title="A node fails and the cluster heals" code={demo} />
-          <Code title="What the demo prints (excerpt, wrapped)" code={demoOutput} />
-        </div>
-      </div>
-    </section>
+  <p class="limits" slot="limits">
+    TideDB is a learning and portfolio project, not meant for production. It has no authentication
+    and no TLS yet, so run it only on trusted networks. Last-write-wins keeps one of two truly
+    concurrent writes to the same key and drops the other.{' '}
+    <a href={docs.security}>Security policy</a>
+  </p>
 
-    <section class="section alt">
-      <div class="wrap two-col">
-        <div>
-          <h2>Tested by breaking it</h2>
-          <p class="intro">
-            Many of the {tidedb.tests} tests start real nodes in one process, then crash, restart
-            and isolate them. A <a href={docs.chaos}>chaos test</a> kills nodes at random under
-            quorum writes: in {results.chaosSeconds} seconds on GitHub Actions it went through{' '}
-            {results.chaosEvents} crashes and stops, and all {results.chaosWrites} acknowledged
-            writes survived. On kind, <a href={docs.kindTest}>the Kubernetes test</a> deletes a pod
-            during {results.podDeleteWrites} writes and restarts every pod during{' '}
-            {results.rolloutWrites} more: none fails or is lost. Each of the {tidedb.scenarios}{' '}
-            requirement scenarios maps to an automated test or check.{' '}
-            <a href={docs.testing}>How it is tested</a>
-          </p>
-        </div>
-        <ol class="checks">
-          {checks.map((c) => (
-            <li>{c}</li>
-          ))}
-        </ol>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap">
-        <h2>Performance</h2>
-        <p class="intro">
-          Measured on one laptop running three nodes and the load generator, so they compete for the
-          same CPU and disk. Indicative, not a benchmark claim.{' '}
-          <a href={docs.benchmarks}>All numbers and how to reproduce them</a>
-        </p>
-        <div class="grid four">
-          {performance.map((p) => (
-            <article class="card">
-              <h3>
-                {p.value} {p.unit}
-              </h3>
-              <p>{p.text}</p>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-
-    <section class="section alt">
-      <div class="wrap two-col">
-        <div>
-          <h2>Engineering</h2>
-          <p class="intro">
-            Every change is specified, tested and checked in CI.{' '}
-            <a href={docs.changes}>Plans and evidence</a> · <a href={docs.workflow}>pipeline</a>
-          </p>
-          <ul class="ticks">
-            {practices.map((p) => (
-              <li>{p}</li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h2>Roadmap</h2>
-          <ol class="roadmap">
-            {roadmap.map((m) => (
-              <li class={m.status}>
-                <span class="status">{m.status}</span>
-                {m.name}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="limits">
-      <div class="wrap">
-        <h2>Limits</h2>
-        <p class="intro">
-          TideDB is a learning and portfolio project, not meant for production. It has no
-          authentication and no TLS yet, so run it only on trusted networks. Last-write-wins keeps
-          one of two truly concurrent writes to the same key and drops the other.{' '}
-          <a href={docs.security}>Security policy</a>
-        </p>
-      </div>
-    </section>
-
-    <section class="section alt">
-      <div class="wrap">
-        <h2>Documentation</h2>
-        <div class="grid three">
-          <a class="card link" href={docs.readme}>
-            <h3>Overview</h3>
-            <p>Features, install, a five-minute demo and the HTTP API</p>
-          </a>
-          <a class="card link" href={docs.architecture}>
-            <h3>Architecture</h3>
-            <p>Storage, partitioning, replication and repair, from first principles</p>
-          </a>
-          <a class="card link" href={docs.operations}>
-            <h3>Operations</h3>
-            <p>Configuration, health checks, logs and runbooks</p>
-          </a>
-          <a class="card link" href={docs.deployment}>
-            <h3>Deployment</h3>
-            <p>Image, docker compose, Helm, metrics, alerts and CI/CD</p>
-          </a>
-          <a class="card link" href={docs.specs}>
-            <h3>Specs</h3>
-            <p>How TideDB behaves today, scenario by scenario</p>
-          </a>
-          <a class="card link" href={docs.chart}>
-            <h3>Helm chart</h3>
-            <p>StatefulSet, disruption budget, network policy and monitoring</p>
-          </a>
-        </div>
-      </div>
-    </section>
-  </main>
-</Base>
+  <ul class="docs" slot="docs">
+    {documentation.map((d) => (
+      <li>
+        <a href={d.href}>
+          <strong>
+            <Icon name="file-text" class="docs-icon" />
+            {d.title}
+            <Icon name="arrow-up-right" class="docs-go" />
+          </strong>
+          <span>{d.text}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</ProjectPage>

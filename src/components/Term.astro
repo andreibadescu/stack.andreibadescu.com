@@ -1,0 +1,60 @@
+---
+// A command or its output in a terminal frame. Shell commands get an unselectable prompt, so
+// selecting a block copies only what to run; comments are dimmed. Lines are never wrapped in
+// elements, so each command stays one piece of text in the page.
+import Icon from './Icon.astro';
+
+interface Props {
+  title: string;
+  code: string;
+  meta?: string;
+  // shell: every line is a command; session: lines starting with "$ " are commands and the rest
+  // is their output; text: output only; yaml and rust: dimmed comments only.
+  kind?: 'shell' | 'session' | 'text' | 'yaml' | 'rust';
+  class?: string;
+  caret?: boolean;
+}
+
+const { title, code, meta, kind = 'shell', class: className, caret = false } = Astro.props;
+
+type Part = { prompt: boolean; text: string; comment: string };
+const marker = kind === 'rust' ? '//' : '#';
+const trailing = kind === 'rust' ? / {2,}\/\/ / : / {2,}# /;
+const parts: Part[] = [];
+let continued = false;
+let heredoc: string | undefined;
+for (const raw of code.split('\n')) {
+  const typed = kind === 'session' && raw.startsWith('$ ');
+  const line = typed ? raw.slice(2) : raw;
+  const shell: boolean = kind === 'shell' || (kind === 'session' && (typed || continued));
+  let cut = -1;
+  if ((shell || kind === 'yaml' || kind === 'rust') && !heredoc) {
+    if (line.trimStart().startsWith(marker)) cut = line.indexOf(marker);
+    else if (kind !== 'yaml') {
+      const m = trailing.exec(line);
+      if (m) cut = m.index + m[0].indexOf(marker);
+    }
+  }
+  const text = cut >= 0 ? line.slice(0, cut) : line;
+  const comment = cut >= 0 ? line.slice(cut) : '';
+  // Indented lines and the ends of loops belong to the command above them.
+  const inside = /^\s/.test(line) || /^(done|fi|esac|\})\b/.test(line);
+  const prompt = shell && !continued && !heredoc && !inside && text.trim() !== '';
+  if (heredoc && line.trim() === heredoc) heredoc = undefined;
+  else if (prompt) heredoc = /<<'?(\w+)'?/.exec(line)?.[1];
+  continued = shell && text.trimEnd().endsWith('\\');
+  parts.push({ prompt, text, comment });
+}
+---
+
+<figure class:list={['term', className]}>
+  <figcaption class="term-bar">
+    <Icon name="square-terminal" class="term-icon" />
+    <span class="term-title">{title}</span>
+    {meta && <span class="term-meta">{meta}</span>}
+  </figcaption>
+  <pre
+    class="term-body"
+    tabindex="0"
+  ><code>{parts.map((p, i) => [i ? '\n' : '', p.prompt ? <span class="ps">$ </span> : '', p.text, p.comment ? <span class="cm">{p.comment}</span> : ''])}{caret && ['\n', <span class="ps">$ </span>, <span class="caret" aria-hidden="true"></span>]}</code></pre>
+</figure>

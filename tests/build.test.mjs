@@ -75,7 +75,7 @@ test('stylesheets and images on every page come from this origin', () => {
   const pages = readdirSync(new URL('../dist/', import.meta.url)).filter((f) =>
     f.endsWith('.html'),
   );
-  assert.ok(pages.length >= 5, 'expected the index, /cni, /mesh, /tidedb and /perfcache');
+  assert.ok(pages.length >= 6, 'expected the index, /cni, /mesh, /tidedb, /perfcache and /lumen');
   for (const name of pages) {
     for (const [, url] of page(name).matchAll(
       /(?:href|src)="([^"]+\.(?:css|svg|png|jpg|webp))"/g,
@@ -95,4 +95,218 @@ test('security headers forbid scripts and framing', () => {
   assert.doesNotMatch(headers, /script-src/);
   assert.match(headers, /frame-ancestors 'none'/);
   assert.match(headers, /X-Content-Type-Options: nosniff/);
+});
+
+const pages = () =>
+  readdirSync(new URL('../dist/', import.meta.url)).filter((f) => f.endsWith('.html'));
+const meta = (html, key) =>
+  html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`))?.[1];
+
+test('fonts come from this origin', () => {
+  const dir = new URL('../dist/_astro/', import.meta.url);
+  const css = readdirSync(dir)
+    .filter((f) => f.endsWith('.css'))
+    .map((f) => readFileSync(new URL(f, dir), 'utf8'))
+    .join('\n');
+  const sources = [...css.matchAll(/@font-face\s*{[^}]*?src:\s*([^;}]+)/g)].flatMap(([, src]) =>
+    [...src.matchAll(/url\(([^)]+)\)/g)].map(([, url]) => url.replace(/["']/g, '')),
+  );
+  assert.ok(sources.length > 0, 'expected self-hosted fonts');
+  for (const url of sources) {
+    assert.match(url, /^\/_astro\/[^/]+\.woff2$/, `${url} is not a local woff2 file`);
+    assert.ok(existsSync(new URL(`../dist${url}`, import.meta.url)), `${url} is missing`);
+  }
+});
+
+test('the home page totals equal the sums of the project facts', async () => {
+  const projects = await Promise.all(
+    Object.entries({
+      plexus: 'plexus',
+      mesh: 'mesh',
+      tidedb: 'tidedb',
+      perfcache: 'perfcache',
+      lumen: 'lumen',
+    }).map(async ([file, name]) => (await import(`../src/data/${file}.ts`))[name]),
+  );
+  const lines = projects.reduce((sum, p) => sum + Number(p.rustLines.replaceAll(',', '')), 0);
+  const tests = projects.reduce((sum, p) => sum + p.tests, 0);
+  const index = page('index.html');
+  assert.match(index, new RegExp(`id="total-rust">${lines.toLocaleString('en-US')}<`));
+  assert.match(index, new RegExp(`id="total-tests">${tests.toLocaleString('en-US')}<`));
+});
+
+test('no page describes a project as derived from another', () => {
+  for (const name of pages()) {
+    const text = page(name)
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ');
+    assert.doesNotMatch(
+      text,
+      /inspired by|in the role of|clone of|the design behind|\b[A-Z][\w-]*-(?:like|style)\b/i,
+      `${name} compares a project to another`,
+    );
+  }
+});
+
+const registry = () => import('../src/data/stack.ts');
+const text = (html) =>
+  html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+// The HTML of the element that starts at the first match of `open`, up to its closing tag.
+const element = (html, open) => {
+  const start = html.search(open);
+  assert.ok(start >= 0, `no element matching ${open}`);
+  const tag = html.slice(start + 1).match(/^[a-z]+/)[0];
+  const re = new RegExp(`<(/?)${tag}[\\s>]`, 'g');
+  re.lastIndex = start;
+  let depth = 0;
+  for (let m; (m = re.exec(html));) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return html.slice(start, html.indexOf('>', m.index) + 1);
+  }
+  assert.fail(`unclosed ${tag} for ${open}`);
+};
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+test('the platform map has a tile with an icon for every registry entry, in its layer', async () => {
+  const { layers, inLayer, catalogue, statusText, statusKey } = await registry();
+  const map = element(page('index.html'), /<figure class="map"/);
+  let tiles = 0;
+  for (const layer of layers) {
+    const section = element(map, new RegExp(`<section class="lay l-${layer.id}[ "]`));
+    const items = [...section.matchAll(/<li class="tile [^"]*"[^>]*>[\s\S]*?<\/li>/g)].map(
+      ([li]) => li,
+    );
+    assert.equal(items.length, inLayer(layer.id).length, `${layer.name}: one tile per entry`);
+    inLayer(layer.id).forEach((entry, i) => {
+      const li = items[i];
+      assert.match(li, /<svg class="icon /, `${layer.name}: tile ${i + 1} has an icon`);
+      if (entry.kind === 'built') {
+        assert.match(li, new RegExp(`<a href="${entry.href}"`), `${entry.name} links its page`);
+        assert.match(text(li), new RegExp(escape(statusText[statusKey(entry)])), entry.name);
+      }
+    });
+    tiles += items.length;
+  }
+  assert.equal(tiles, catalogue.length);
+});
+
+test('planned slots show only their scope, with no link, name, version or figures', async () => {
+  const { catalogue } = await registry();
+  const planned = catalogue.filter((e) => e.kind === 'planned');
+  const index = page('index.html');
+  const map = element(index, /<figure class="map"/);
+  const tiles = [...map.matchAll(/<li class="tile s-planned"[^>]*>([\s\S]*?)<\/li>/g)];
+  assert.equal(tiles.length, planned.length);
+  tiles.forEach(([, li], i) => {
+    assert.doesNotMatch(li, /<a[\s>]/, `planned tile ${i + 1} has a link`);
+    assert.equal(text(li), `Planned ${planned[i].what}`);
+    assert.doesNotMatch(text(li), /\d/, `planned tile ${i + 1} shows a figure`);
+  });
+  for (const name of pages()) {
+    const menu = element(page(name), /<details class="menu"/);
+    const items = [...menu.matchAll(/<li class="is-planned"[^>]*>([\s\S]*?)<\/li>/g)];
+    assert.equal(items.length, planned.length, `${name}: planned slots in the menu`);
+    for (const [, li] of items) assert.doesNotMatch(li, /<a[\s>]/, `${name}: a planned link`);
+  }
+});
+
+test('every page navigates by layer without scripts', async () => {
+  const { layers, inLayer, projects, layerOf } = await registry();
+  for (const name of pages()) {
+    const html = page(name);
+    const menu = element(html, /<details class="menu"/);
+    for (const layer of layers) {
+      assert.match(menu, new RegExp(`href="/#${layer.id}"`), `${name}: ${layer.name} in the menu`);
+      for (const entry of inLayer(layer.id)) {
+        if (entry.kind === 'built')
+          assert.match(menu, new RegExp(`href="${entry.href}"`), `${name}: ${entry.name}`);
+        else assert.match(text(menu), new RegExp(escape(entry.what)), `${name}: ${entry.what}`);
+      }
+    }
+  }
+  for (const project of projects) {
+    const html = page(`${project.href.slice(1)}.html`);
+    const layer = layerOf(project);
+    const bar = element(html, new RegExp(`<nav class="layerbar l-${layer.id}"`));
+    for (const entry of inLayer(layer.id).filter((e) => e.kind === 'built'))
+      assert.match(bar, new RegExp(`href="${entry.href}"`), `${project.name}: ${entry.name}`);
+  }
+});
+
+test('every system page follows the template, in its layer colour', async () => {
+  const { projects, layerOf } = await registry();
+  const order = ['does', 'works', 'try', 'tested', 'engineering', 'roadmap', 'docs', 'platform'];
+  for (const project of projects) {
+    const name = `${project.href.slice(1)}.html`;
+    const html = page(name);
+    assert.match(html, new RegExp(`<main id="main" class="project l-${layerOf(project).id}"`));
+    const ids = [...html.matchAll(/<section class="slot" id="([a-z-]+)"/g)].map(([, id]) => id);
+    assert.deepEqual(
+      ids.filter((id) => order.includes(id)),
+      order,
+      `${name} has the template's sections in order`,
+    );
+  }
+});
+
+test('the lumen page is served at /lumen with its facts and the index lists it', async () => {
+  const { lumen, roadmap } = await import('../src/data/lumen.ts');
+  const html = page('lumen.html');
+  const words = text(html);
+  assert.match(html, /<title>lumen · An observability stack in Rust<\/title>/);
+  for (const fact of [lumen.tagline, lumen.status, lumen.rustLines, `${lumen.tests} automated`])
+    assert.match(words, new RegExp(escape(fact)), fact);
+  for (const step of roadmap) assert.match(words, new RegExp(escape(step.name)), step.name);
+  assert.match(page('index.html'), /href="\/lumen"/);
+});
+
+test('the lumen page links no repository and says what is not public yet', () => {
+  const html = page('lumen.html');
+  const repos = [...html.matchAll(/href="(https:\/\/github\.com\/[^"]+)"/g)].map(([, u]) => u);
+  for (const url of repos)
+    assert.equal(url, 'https://github.com/andreibadescu', `/lumen links ${url}`);
+  const words = text(html);
+  for (const phrase of [
+    'No public repository yet',
+    'Nothing to install yet',
+    'No public documentation yet',
+  ])
+    assert.match(words, new RegExp(phrase), phrase);
+});
+
+// Removes every block that starts with `open` (a regular expression ending at its "{").
+const without = (css, open) => {
+  let out = '';
+  let rest = css;
+  for (let m; (m = rest.match(open));) {
+    let depth = 0;
+    let i = m.index + m[0].length - 1;
+    do {
+      if (rest[i] === '{') depth++;
+      else if (rest[i] === '}') depth--;
+      i++;
+    } while (depth > 0 && i < rest.length);
+    out += rest.slice(0, m.index);
+    rest = rest.slice(i);
+  }
+  return out + rest;
+};
+
+test('motion lives only inside the reduced-motion guard', () => {
+  const dir = new URL('../dist/_astro/', import.meta.url);
+  const css = readdirSync(dir)
+    .filter((f) => f.endsWith('.css'))
+    .map((f) => readFileSync(new URL(f, dir), 'utf8'))
+    .join('\n')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const guard = /@media\s*\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)\s*\{/;
+  assert.match(css, guard, 'expected motion inside the guard');
+  const still = without(css, guard);
+  for (const [declaration] of still.matchAll(/(?:animation|transition)[\w-]*\s*:[^;}]*/g))
+    assert.match(declaration, /:\s*none\s*$/, `outside the reduced-motion guard: ${declaration}`);
+  const guarded = without(css, /@supports\s*\(\s*animation-timeline\s*:[^{]*\{/);
+  assert.doesNotMatch(guarded, /animation-timeline/, 'scroll-driven animation outside @supports');
 });

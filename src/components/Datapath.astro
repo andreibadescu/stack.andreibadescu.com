@@ -1,115 +1,114 @@
 ---
-// The routed datapath: pods wired to their node by veth pairs, nodes routing each other's pod CIDRs.
+// The routed datapath: pods wired to their node by veth pairs, nodes routing each other's pod
+// CIDRs. A packet travels from pod A on node-1 to pod C on node-2 and the matching route lights.
 ---
 
-<svg
-  class="diagram"
-  viewBox="0 0 880 330"
-  role="img"
-  aria-labelledby="dp-title dp-desc"
-  xmlns="http://www.w3.org/2000/svg"
->
-  <title id="dp-title">How packets flow in plexus</title>
-  <desc id="dp-desc">
-    Two nodes. On each, pods connect to the node through a veth pair and reach their gateway
-    169.254.1.1. The node routes local pods by /32 routes and the other node's pod CIDR via that
-    node's address. Traffic leaving the cluster is masqueraded.
-  </desc>
-  <defs>
-    <marker
-      id="arrow"
-      viewBox="0 0 10 10"
-      refX="9"
-      refY="5"
-      markerWidth="7"
-      markerHeight="7"
-      orient="auto-start-reverse"
-    >
-      <path d="M0 0 L10 5 L0 10 z" class="dp-arrowhead"></path>
-    </marker>
-  </defs>
-  <g class="dp-node">
-    <rect x="10" y="10" width="400" height="310" rx="16"></rect>
-    <text x="30" y="40" class="dp-h">
-      node-1 · 172.18.0.2 · pods 10.244.1.0/24
+<figure class="drawing dp" tabindex="0">
+  <svg viewBox="0 0 880 330" role="img" aria-labelledby="dp-title dp-desc">
+    <title id="dp-title">How a packet travels in plexus</title>
+    <desc id="dp-desc">
+      Two nodes. On each, pods connect to the node through a veth pair and reach their gateway
+      169.254.1.1. The node routes local pods by /32 routes and the other node's pod CIDR via that
+      node's address. A packet from pod A on node-1 leaves through its veth, matches the route to
+      10.244.2.0/24 via 172.18.0.3, crosses to node-2 with no tunnel and no NAT, and reaches pod C
+      through its /32 route. Traffic leaving the cluster is masqueraded.
+    </desc>
+    <g class="dp-node">
+      <rect x="10" y="10" width="400" height="310" rx="14"></rect>
+      <text x="30" y="40" class="dp-h">
+        node-1 · 172.18.0.2 · pods 10.244.1.0/24
+      </text>
+    </g>
+    <g class="dp-node">
+      <rect x="470" y="10" width="400" height="310" rx="14"></rect>
+      <text x="490" y="40" class="dp-h">
+        node-2 · 172.18.0.3 · pods 10.244.2.0/24
+      </text>
+    </g>
+    <g class="dp-pod dp-pa">
+      <rect x="30" y="60" width="160" height="70" rx="9"></rect>
+      <text x="45" y="88">
+        pod A
+      </text>
+      <text x="45" y="110" class="dp-small">
+        eth0 10.244.1.5/32
+      </text>
+    </g>
+    <g class="dp-pod">
+      <rect x="230" y="60" width="160" height="70" rx="9"></rect>
+      <text x="245" y="88">
+        pod B
+      </text>
+      <text x="245" y="110" class="dp-small">
+        eth0 10.244.1.6/32
+      </text>
+    </g>
+    <g class="dp-pod dp-pc">
+      <rect x="490" y="60" width="160" height="70" rx="9"></rect>
+      <text x="505" y="88">
+        pod C
+      </text>
+      <text x="505" y="110" class="dp-small">
+        eth0 10.244.2.4/32
+      </text>
+    </g>
+    <g class="dp-veth">
+      <line x1="110" y1="130" x2="110" y2="180"></line>
+      <line x1="310" y1="130" x2="310" y2="180"></line>
+      <line x1="570" y1="130" x2="570" y2="180"></line>
+      <text x="118" y="160" class="dp-small">
+        veth plx…
+      </text>
+      <text x="318" y="160" class="dp-small">
+        veth plx…
+      </text>
+      <text x="578" y="160" class="dp-small">
+        veth plx…
+      </text>
+    </g>
+    <g class="dp-table">
+      <rect x="30" y="180" width="360" height="120" rx="9"></rect>
+      <rect class="dp-row dp-r1" x="36" y="235" width="348" height="22" rx="4"></rect>
+      <text x="45" y="205" class="dp-mono">
+        10.244.1.5/32 dev plx… (pod)
+      </text>
+      <text x="45" y="228" class="dp-mono">
+        10.244.1.6/32 dev plx… (pod)
+      </text>
+      <text x="45" y="251" class="dp-mono dp-hit">
+        10.244.2.0/24 via 172.18.0.3
+      </text>
+      <text x="45" y="274" class="dp-mono">
+        masquerade → outside 10.244/16
+      </text>
+    </g>
+    <g class="dp-table">
+      <rect x="490" y="180" width="360" height="120" rx="9"></rect>
+      <rect class="dp-row dp-r2" x="496" y="189" width="348" height="22" rx="4"></rect>
+      <text x="505" y="205" class="dp-mono dp-hit">
+        10.244.2.4/32 dev plx… (pod)
+      </text>
+      <text x="505" y="228" class="dp-mono">
+        10.244.1.0/24 via 172.18.0.2
+      </text>
+      <text x="505" y="251" class="dp-mono">
+        masquerade → outside 10.244/16
+      </text>
+    </g>
+    <path d="M390 245 C 430 245, 440 225, 488 225" class="dp-flow"></path>
+    <path d="M480 220 L489 225 L480 230" class="dp-head"></path>
+    <text x="440" y="276" class="dp-small dp-note" text-anchor="middle">
+      no tunnel
     </text>
-  </g>
-  <g class="dp-node">
-    <rect x="470" y="10" width="400" height="310" rx="16"></rect>
-    <text x="490" y="40" class="dp-h">
-      node-2 · 172.18.0.3 · pods 10.244.2.0/24
+    <text x="440" y="292" class="dp-small dp-note" text-anchor="middle">
+      no NAT
     </text>
-  </g>
-  <g class="dp-pod">
-    <rect x="30" y="60" width="160" height="70" rx="10"></rect>
-    <text x="45" y="88">
-      pod A
-    </text>
-    <text x="45" y="110" class="dp-small">
-      eth0 10.244.1.5/32
-    </text>
-  </g>
-  <g class="dp-pod">
-    <rect x="230" y="60" width="160" height="70" rx="10"></rect>
-    <text x="245" y="88">
-      pod B
-    </text>
-    <text x="245" y="110" class="dp-small">
-      eth0 10.244.1.6/32
-    </text>
-  </g>
-  <g class="dp-pod">
-    <rect x="490" y="60" width="160" height="70" rx="10"></rect>
-    <text x="505" y="88">
-      pod C
-    </text>
-    <text x="505" y="110" class="dp-small">
-      eth0 10.244.2.4/32
-    </text>
-  </g>
-  <g class="dp-veth">
-    <line x1="110" y1="130" x2="110" y2="180"></line>
-    <line x1="310" y1="130" x2="310" y2="180"></line>
-    <line x1="570" y1="130" x2="570" y2="180"></line>
-    <text x="118" y="160" class="dp-small">
-      veth plx…
-    </text>
-    <text x="318" y="160" class="dp-small">
-      veth plx…
-    </text>
-    <text x="578" y="160" class="dp-small">
-      veth plx…
-    </text>
-  </g>
-  <g class="dp-table">
-    <rect x="30" y="180" width="360" height="120" rx="10"></rect>
-    <text x="45" y="205" class="dp-mono">
-      10.244.1.5/32 dev plx… (pod)
-    </text>
-    <text x="45" y="228" class="dp-mono">
-      10.244.1.6/32 dev plx… (pod)
-    </text>
-    <text x="45" y="251" class="dp-mono">
-      10.244.2.0/24 via 172.18.0.3
-    </text>
-    <text x="45" y="274" class="dp-mono">
-      masquerade → outside 10.244/16
-    </text>
-  </g>
-  <g class="dp-table">
-    <rect x="490" y="180" width="360" height="120" rx="10"></rect>
-    <text x="505" y="205" class="dp-mono">
-      10.244.2.4/32 dev plx… (pod)
-    </text>
-    <text x="505" y="228" class="dp-mono">
-      10.244.1.0/24 via 172.18.0.2
-    </text>
-    <text x="505" y="251" class="dp-mono">
-      masquerade → outside 10.244/16
-    </text>
-  </g>
-  <path d="M390 245 C 430 245, 440 225, 488 225" class="dp-flow" marker-end="url(#arrow)"></path>
-  <text x="404" y="272" class="dp-small">
-    no tunnel, no NAT
-  </text>
-</svg>
+    <path class="dp-k dp-k1" pathLength="100" d="M110 132 V180"></path>
+    <path class="dp-k dp-k2" pathLength="100" d="M390 245 C 430 245, 440 225, 488 225"></path>
+    <path class="dp-k dp-k3" pathLength="100" d="M570 180 V132"></path>
+  </svg>
+  <figcaption>
+    A packet from pod A to pod C: out through its veth, matched by node-1’s route to node-2’s pod
+    CIDR, delivered by node-2’s /32 route. The pods keep their real addresses end to end.
+  </figcaption>
+</figure>

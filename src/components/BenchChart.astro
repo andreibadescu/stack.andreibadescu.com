@@ -1,0 +1,49 @@
+---
+// PerfCache's read latency against the other servers: p50 and p99 bars from the benchmark facts.
+import { benchmark } from '../data/perfcache';
+
+const scale = 150;
+const width = 520;
+const x = (v: string) => (Number(v.replaceAll(',', '')) / scale) * width;
+const rows = benchmark.rows.map((r, i) => ({ ...r, y: 34 + i * 46, own: r === benchmark.own }));
+const ticks = [0, 50, 100, 150];
+const desc = benchmark.rows.map((r) => `${r.target} ${r.p50} and ${r.p99}`).join(', ');
+---
+
+<svg class="bench" viewBox="0 0 680 240" role="img" aria-labelledby="bench-t bench-d">
+  <title id="bench-t">Read latency in microseconds, PerfCache against Redis, Valkey and Dragonfly</title>
+  <desc id="bench-d">Median and p99 in microseconds: {desc}.</desc>
+  <g class="leg">
+    <rect class="b50" x="110" y="2" width="14" height="10" rx="2"></rect>
+    <text x="130" y="11">
+      p50
+    </text>
+    <rect class="b99" x="170" y="4" width="14" height="6" rx="2"></rect>
+    <text x="190" y="11">
+      p99, µs
+    </text>
+  </g>
+  {ticks.map((t) => (
+    <g>
+      <path class="tk" d={`M${110 + (t / scale) * width} 26 V214`} />
+      <text class="tkl" x={110 + (t / scale) * width} y="232">
+        {t}
+      </text>
+    </g>
+  ))}
+  {rows.map((r, i) => (
+    <g class:list={['br', `br${i + 1}`, r.own && 'own']}>
+      <text class="bl" x="0" y={r.y + 13}>
+        {r.target}
+      </text>
+      <rect class="b50" x="110" y={r.y} width={x(r.p50).toFixed(1)} height="14" rx="2" />
+      <text class="bv" x={(116 + x(r.p50)).toFixed(1)} y={r.y + 11}>
+        {r.p50}
+      </text>
+      <rect class="b99" x="110" y={r.y + 18} width={x(r.p99).toFixed(1)} height="8" rx="2" />
+      <text class="bv bv2" x={(116 + x(r.p99)).toFixed(1)} y={r.y + 26}>
+        {r.p99}
+      </text>
+    </g>
+  ))}
+</svg>

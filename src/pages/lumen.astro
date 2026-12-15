@@ -1,0 +1,162 @@
+---
+import ProjectPage from '../components/ProjectPage.astro';
+import Icon from '../components/Icon.astro';
+import Mark from '../components/Mark.astro';
+import LumenPipeline from '../components/LumenPipeline.astro';
+import { projects, layerOf } from '../data/stack';
+import { lumen, roadmap, summary } from '../data/lumen';
+
+const done = roadmap.filter((s) => s.status === 'done');
+const ahead = roadmap.filter((s) => s.status !== 'done');
+const steps = `${done.length} of ${roadmap.length}`;
+const titles = ['Scrapes and stores metrics', 'Answers PromQL', 'Finds its targets'];
+const byTests = [...projects].sort((a, b) => b.tests - a.tests);
+const maxTests = Math.max(...projects.map((p) => p.tests));
+---
+
+<ProjectPage
+  accent="lumen"
+  title="lumen · An observability stack in Rust"
+  description="lumen is an observability stack written from scratch in Rust, in development: metrics scraping, its own time-series database and PromQL today; alerting, logs and traces next."
+  og="lumen"
+  ogAlt="lumen: an observability stack written from scratch in Rust, in development"
+  statusFacts={['No release yet', 'No public repository yet']}
+  noPrimary="lumen is in development, with no release and no public repository yet, so there is nothing to install."
+  actions={[
+    { href: '#roadmap', label: 'Roadmap' },
+    { href: '#works', label: 'How it works' },
+  ]}
+  facts={[
+    { label: 'Status', value: lumen.status, icon: 'circle-dot' },
+    { label: 'Release', value: 'none yet', icon: 'tag' },
+    { label: 'Tests', value: `${lumen.tests} automated`, icon: 'flask-conical' },
+    { label: 'Rust', value: `${lumen.rustLines} lines`, icon: 'file-code' },
+    { label: 'Steps', value: `${steps} done`, icon: 'list-checks' },
+    { label: 'Repository', value: 'not public yet', icon: 'github' },
+  ]}
+>
+  <Fragment slot="sub">
+    {`In development and not released yet. About ${lumen.rustLines} lines of Rust with ${lumen.tests} automated tests so far: ${steps} steps are done.`}
+  </Fragment>
+
+  <div class="shot" slot="art">
+    <section class="plan" aria-labelledby="plan-t">
+      <p class="term-bar plan-bar">
+        <Icon name="list-checks" class="term-icon" />
+        <span class="term-title" id="plan-t">
+          lumen · build steps
+        </span>
+        <span class="term-meta">{steps} done</span>
+      </p>
+      <div class="plan-body">
+        <span class="plan-cells" aria-hidden="true">
+          {roadmap.map((s) => (
+            <i class={s.status === 'done' ? 'on' : s.status === 'next' ? 'nx' : undefined} />
+          ))}
+        </span>
+        <div class="plan-cols">
+          <div>
+            <p class="plan-h">Done</p>
+            <ol class="plan-done">
+              {done.map((s) => (
+                <li>{s.short}</li>
+              ))}
+            </ol>
+          </div>
+          <div>
+            <p class="plan-h">Next</p>
+            <ol class="plan-next">
+              {ahead.map((s) => (
+                <li class={s.status === 'next' ? 'is-next' : undefined}>{s.short}</li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+    <p class="shot-cap">
+      lumen’s steps as its roadmap lists them: done steps are built, the rest are not built yet.
+    </p>
+  </div>
+
+  <div class="does does-3" slot="does">
+    {summary.points.map((point, i) => (
+      <article>
+        <h3>{titles[i]}</h3>
+        <p>{point}.</p>
+      </article>
+    ))}
+  </div>
+
+  <Fragment slot="works-lead">
+    Metrics are built end to end, from discovery to queries. Alerting, logs and traces are the next
+    steps, drawn dashed.
+  </Fragment>
+  <LumenPipeline slot="works" />
+
+  <div class="empty" slot="try">
+    <p class="empty-t">
+      <Mark status="planned" />
+      Nothing to install yet
+    </p>
+    <p>lumen has no release yet, so there is nothing to install or run.</p>
+  </div>
+
+  <Fragment slot="tested-lead">
+    {lumen.tests} automated tests so far. The test suite is not public yet.
+  </Fragment>
+  <div class="tested tested-solo" slot="tested">
+    <figure class="drawing tchart">
+      <ol class="tc-list">
+        {byTests.map((p) => (
+          <li class:list={[`l-${layerOf(p).id}`, p.accent === 'lumen' && 'is-current']}>
+            <span class="tc-n">{p.name}</span>
+            <svg
+              class="bar tc-bar"
+              viewBox="0 0 100 6"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <rect class="bar-bg" width="100" height="6" rx="1" />
+              <rect
+                class="bar-fg"
+                width={((p.tests / maxTests) * 100).toFixed(1)}
+                height="6"
+                rx="1"
+              />
+            </svg>
+            <span class="tc-v fig">{p.tests}</span>
+          </li>
+        ))}
+      </ol>
+      <figcaption>Automated tests in each system built so far.</figcaption>
+    </figure>
+  </div>
+
+  <dl class="eng-figs" slot="engineering">
+    <div>
+      <dt>Rust</dt>
+      <dd>
+        <span class="fig">{lumen.rustLines}</span> lines
+      </dd>
+    </div>
+    <div>
+      <dt>Tests</dt>
+      <dd>
+        <span class="fig">{lumen.tests}</span> automated
+      </dd>
+    </div>
+    <div>
+      <dt>Written from scratch</dt>
+      <dd>its own scraper and time-series database, answering PromQL</dd>
+    </div>
+  </dl>
+
+  <div class="empty" slot="docs">
+    <p class="empty-t">
+      <Mark status="planned" />
+      No public documentation yet
+    </p>
+    <p>lumen has no public repository yet, so there is no documentation to link.</p>
+  </div>
+</ProjectPage>

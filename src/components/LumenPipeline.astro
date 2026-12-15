@@ -1,0 +1,147 @@
+---
+// lumen today and next: metrics flow from discovery to queries (solid, built); the steps not
+// built yet are drawn dashed. In the loop, samples travel from the targets into the write-ahead
+// log, chunks and blocks, then a PromQL query from Grafana reads them back.
+import { roadmap } from '../data/lumen';
+
+const ahead = roadmap.filter((s) => s.status !== 'done');
+const w = 160;
+const gap = 12;
+---
+
+<figure class="drawing lp" tabindex="0">
+  <svg viewBox="0 0 900 430" role="img" aria-labelledby="lp-title lp-desc">
+    <title id="lp-title">How lumen handles metrics today, and what comes next</title>
+    <desc id="lp-desc">
+      Built: lumen discovers pods through the Kubernetes API with relabeling, scrapes their metrics
+      in the Prometheus exposition format, and stores the samples in its own time-series database: a
+      write-ahead log, compressed chunks and blocks, with compaction and retention. It answers
+      PromQL through the Prometheus query API, so Grafana can use it as a data source. Not built
+      yet, drawn dashed: {ahead.map((s) => s.short).join(', ')}.
+    </desc>
+    <text x="10" y="18" class="lp-cap">
+      built · metrics
+    </text>
+    <g class="lp-box">
+      <rect x="10" y="34" width="200" height="58" rx="9"></rect>
+      <text x="26" y="58">
+        Kubernetes API
+      </text>
+      <text x="26" y="78" class="lp-s">
+        discovers pods
+      </text>
+    </g>
+    <g class="lp-box lp-tg">
+      <rect x="10" y="122" width="200" height="104" rx="9"></rect>
+      <text x="26" y="146">
+        targets
+      </text>
+      <rect class="lp-pod" x="26" y="160" width="46" height="34" rx="5"></rect>
+      <rect class="lp-pod" x="84" y="160" width="46" height="34" rx="5"></rect>
+      <rect class="lp-pod" x="142" y="160" width="46" height="34" rx="5"></rect>
+      <text x="26" y="214" class="lp-s">
+        pods in the cluster
+      </text>
+    </g>
+    <g class="lp-box lp-own">
+      <rect x="262" y="122" width="150" height="104" rx="9"></rect>
+      <text x="278" y="146">
+        scraper
+      </text>
+      <text x="278" y="168" class="lp-s">
+        relabeling
+      </text>
+      <text x="278" y="186" class="lp-s">
+        exposition format
+      </text>
+    </g>
+    <g class="lp-box lp-db">
+      <rect x="462" y="34" width="428" height="192" rx="12"></rect>
+      <text x="480" y="58">
+        time-series database
+      </text>
+      <rect class="lp-st lp-wal" x="480" y="78" width="118" height="96" rx="7"></rect>
+      <text x="494" y="100" class="lp-m">
+        write-ahead
+      </text>
+      <text x="494" y="116" class="lp-m">
+        log
+      </text>
+      <rect class="lp-walbar" x="494" y="132" width="90" height="8" rx="2"></rect>
+      <rect class="lp-walfill" x="494" y="132" width="90" height="8" rx="2"></rect>
+      <rect class="lp-st" x="620" y="78" width="118" height="96" rx="7"></rect>
+      <text x="634" y="100" class="lp-m">
+        compressed
+      </text>
+      <text x="634" y="116" class="lp-m">
+        chunks
+      </text>
+      <rect class="lp-ch c1" x="634" y="132" width="20" height="20" rx="3"></rect>
+      <rect class="lp-ch c2" x="660" y="132" width="20" height="20" rx="3"></rect>
+      <rect class="lp-ch c3" x="686" y="132" width="20" height="20" rx="3"></rect>
+      <rect class="lp-ch c4" x="712" y="132" width="20" height="20" rx="3"></rect>
+      <rect class="lp-st" x="760" y="78" width="112" height="96" rx="7"></rect>
+      <text x="774" y="100" class="lp-m">
+        blocks
+      </text>
+      <rect class="lp-bk" x="774" y="116" width="84" height="14" rx="3"></rect>
+      <rect class="lp-bk" x="774" y="136" width="84" height="14" rx="3"></rect>
+      <rect class="lp-bk b3" x="774" y="156" width="84" height="10" rx="3"></rect>
+      <text x="480" y="206" class="lp-s">
+        compaction · retention
+      </text>
+      <path class="lp-l" d="M598 126 H620"></path>
+      <path class="lp-l" d="M738 126 H760"></path>
+    </g>
+    <path class="lp-l" d="M110 92 V122"></path>
+    <path class="lp-l" d="M210 63 H337 V122"></path>
+    <path class="lp-l" d="M210 177 H262"></path>
+    <path class="lp-l" d="M412 177 H440 V126 H480"></path>
+    <text x="226" y="54" class="lp-s">
+      targets to scrape
+    </text>
+    <g class="lp-box">
+      <rect x="10" y="262" width="200" height="66" rx="9"></rect>
+      <text x="26" y="288">
+        Grafana
+      </text>
+      <text x="26" y="310" class="lp-s">
+        uses lumen as a data source
+      </text>
+    </g>
+    <g class="lp-box lp-own">
+      <rect x="262" y="262" width="230" height="66" rx="9"></rect>
+      <text x="278" y="288">
+        PromQL
+      </text>
+      <text x="278" y="310" class="lp-s">
+        Prometheus query API
+      </text>
+    </g>
+    <path class="lp-l" d="M210 295 H262"></path>
+    <path class="lp-l" d="M492 295 H676 V226"></path>
+    <path class="lp-k lp-k1" pathLength="100" d="M210 177 H262"></path>
+    <path class="lp-k lp-k2" pathLength="100" d="M412 177 H440 V126 H480"></path>
+    <path class="lp-k lp-k3" pathLength="100" d="M598 126 H620"></path>
+    <path class="lp-k lp-k4" pathLength="100" d="M738 126 H760"></path>
+    <path class="lp-q lp-q1" pathLength="100" d="M210 295 H262"></path>
+    <path class="lp-q lp-q2" pathLength="100" d="M492 295 H676 V226"></path>
+    <path class="lp-q lp-q3" pathLength="100" d="M676 226 V295 H492"></path>
+    <text x="10" y="370" class="lp-cap">
+      next · {ahead.length} steps, not built yet
+    </text>
+    {ahead.map((s, i) => (
+      <g class:list={['lp-next', s.status === 'next' && 'lp-first']}>
+        <rect x={10 + i * (w + gap)} y="384" width={w} height="38" rx="7" />
+        <text x={10 + i * (w + gap) + w / 2} y="408">
+          {s.short}
+        </text>
+      </g>
+    ))}
+  </svg>
+  <figcaption>
+    Solid parts are built and run today; dashed parts are the next steps. Samples flow from the
+    targets into the write-ahead log, then into compressed chunks and blocks; a PromQL query from
+    Grafana reads them back.
+  </figcaption>
+</figure>

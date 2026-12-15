@@ -1,0 +1,63 @@
+---
+// The three parts of plexus and how a pod's ADD request passes through them.
+---
+
+<figure class="drawing parts" tabindex="0">
+  <svg viewBox="0 0 900 150" role="img" aria-labelledby="pt-title pt-desc">
+    <title id="pt-title">The three parts of plexus</title>
+    <desc id="pt-desc">
+      The container runtime runs plexus-cni for each pod. plexus-cni wires the pod's interfaces and
+      holds no state; it asks plexus-agent over plexus-api, a small JSON protocol on a root-only
+      unix socket. The agent, one per node, owns the node's addresses, routes between nodes,
+      masquerades and exports metrics.
+    </desc>
+    <g class="pt-box pt-n">
+      <rect x="2" y="30" width="190" height="76" rx="9"></rect>
+      <text x="18" y="62">
+        container runtime
+      </text>
+      <text x="18" y="84" class="pt-s">
+        runs the plugin per pod
+      </text>
+    </g>
+    <g class="pt-box">
+      <rect x="228" y="30" width="208" height="76" rx="9"></rect>
+      <text x="244" y="62">
+        plexus-cni
+      </text>
+      <text x="244" y="84" class="pt-s">
+        wires interfaces, no state
+      </text>
+    </g>
+    <g class="pt-box pt-api">
+      <rect x="468" y="44" width="150" height="48" rx="24"></rect>
+      <text x="486" y="66">
+        plexus-api
+      </text>
+      <text x="486" y="82" class="pt-s">
+        JSON, unix socket
+      </text>
+    </g>
+    <g class="pt-box">
+      <rect x="650" y="30" width="248" height="76" rx="9"></rect>
+      <text x="666" y="62">
+        plexus-agent · per node
+      </text>
+      <text x="666" y="84" class="pt-s">
+        addresses, routes, masquerade
+      </text>
+    </g>
+    <path class="pt-l" d="M192 68 H228"></path>
+    <path class="pt-l" d="M436 68 H468"></path>
+    <path class="pt-l" d="M618 68 H650"></path>
+    <path class="pt-k pt-k1" pathLength="100" d="M192 68 H228"></path>
+    <path class="pt-k pt-k2" pathLength="100" d="M436 68 H468"></path>
+    <path class="pt-k pt-k3" pathLength="100" d="M618 68 H650"></path>
+    <text x="198" y="58" class="pt-s">
+      ADD
+    </text>
+    <text x="898" y="130" class="pt-s" text-anchor="end">
+      a DaemonSet · Prometheus metrics · JSON logs
+    </text>
+  </svg>
+</figure>
