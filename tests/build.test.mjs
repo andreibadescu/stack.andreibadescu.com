@@ -102,6 +102,28 @@ const pages = () =>
 const meta = (html, key) =>
   html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`))?.[1];
 
+test('every page has a link preview with its own 1200×630 PNG', () => {
+  for (const name of pages()) {
+    const html = page(name);
+    for (const key of ['og:title', 'og:description', 'og:url', 'og:site_name', 'og:image:alt']) {
+      assert.ok(meta(html, key), `${name} has no ${key}`);
+    }
+    assert.equal(meta(html, 'twitter:card'), 'summary_large_image', `${name}: twitter:card`);
+    assert.equal(meta(html, 'og:image:width'), '1200', `${name}: og:image:width`);
+    assert.equal(meta(html, 'og:image:height'), '630', `${name}: og:image:height`);
+    const image = meta(html, 'og:image');
+    assert.match(image ?? '', /^https:\/\/stack\.andreibadescu\.com\/og\/[a-z]+\.png$/, name);
+    assert.equal(meta(html, 'twitter:image'), image, `${name}: twitter:image`);
+    const file = new URL(`../dist${new URL(image).pathname}`, import.meta.url);
+    assert.ok(existsSync(file), `${name}: ${image} is missing from the build`);
+    const png = readFileSync(file);
+    assert.equal(png.toString('latin1', 1, 4), 'PNG', `${name}: ${image} is not a PNG`);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630], image);
+  }
+  const images = new Set(pages().map((name) => meta(page(name), 'og:image')));
+  assert.equal(images.size, pages().length, 'each page has its own preview image');
+});
+
 test('fonts come from this origin', () => {
   const dir = new URL('../dist/_astro/', import.meta.url);
   const css = readdirSync(dir)

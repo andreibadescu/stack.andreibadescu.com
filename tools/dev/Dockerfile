@@ -13,6 +13,7 @@ RUN printf '%s\n' \
 # hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl git jq shellcheck \
+        fontconfig fonts-inter fonts-jetbrains-mono \
     && rm -rf /var/lib/apt/lists/*
 COPY fetch.sh /usr/local/sbin/fetch.sh
 RUN sh /usr/local/sbin/fetch.sh && rm /usr/local/sbin/fetch.sh
