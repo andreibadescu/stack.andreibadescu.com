@@ -235,6 +235,26 @@ test('planned slots show only their scope, with no link, name, version or figure
   }
 });
 
+test('one logo everywhere', () => {
+  for (const name of pages()) {
+    const html = page(name);
+    assert.match(html, /<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml"/, name);
+    assert.match(html, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png"/, name);
+    const brand = element(html, /<a class="brand"/);
+    assert.match(brand, /<img class="brand-mark" src="\/favicon\.svg"/, `${name}: header logo`);
+  }
+  assert.ok(existsSync(new URL('../dist/favicon.svg', import.meta.url)), 'favicon.svg is built');
+  const touch = readFileSync(new URL('../dist/apple-touch-icon.png', import.meta.url));
+  assert.equal(touch.toString('latin1', 1, 4), 'PNG');
+  assert.deepEqual([touch.readUInt32BE(16), touch.readUInt32BE(20)], [180, 180]);
+  const render = readFileSync(new URL('../tools/og/render.mjs', import.meta.url), 'utf8');
+  assert.equal(
+    render.match(/public\/favicon\.svg/g)?.length,
+    2,
+    'the cards and the touch icon are rendered from public/favicon.svg',
+  );
+});
+
 test('every page navigates by layer without scripts', async () => {
   const { layers, inLayer, projects, layerOf } = await registry();
   for (const name of pages()) {
